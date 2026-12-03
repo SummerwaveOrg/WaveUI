@@ -1,6 +1,6 @@
 # 🌊 WaveUI
 
-A macOS GUI for [Summerwave](../Summerwave) (`wave`), modelled on
+A macOS GUI for [Summerwave](https://github.com/SummerwaveOrg/Summerwave) (`wave`), modelled on
 [Homebrew BrewUI](https://github.com/Homebrew/BrewUI).
 
 **Status: adapted to Summerwave 0.2.0.** Installed list with kind filters, a
