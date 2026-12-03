@@ -164,22 +164,39 @@ struct PackageDetailView: View {
         }
     }
 
+    @ViewBuilder
     private var uninstallSection: some View {
-        GroupBox(l(.uninstall)) {
-            HStack(spacing: 10) {
-                Text(uninstallCommand)
-                    .font(.callout.monospaced())
-                    .textSelection(.enabled)
-                Spacer()
-                Button {
-                    copyUninstallCommand()
-                } label: {
-                    Label(copied ? l(.copied) : l(.copyCommand),
-                          systemImage: copied ? "checkmark" : "doc.on.doc")
+        if let installed {
+            if installed.isRemovable {
+                GroupBox(l(.uninstall)) {
+                    HStack(spacing: 10) {
+                        Text(uninstallCommand)
+                            .font(.callout.monospaced())
+                            .textSelection(.enabled)
+                        Spacer()
+                        Button {
+                            copyUninstallCommand()
+                        } label: {
+                            Label(copied ? l(.copied) : l(.copyCommand),
+                                  systemImage: copied ? "checkmark" : "doc.on.doc")
+                        }
+                        .controlSize(.small)
+                    }
+                    .padding(8)
                 }
-                .controlSize(.small)
+            } else {
+                // Dependencies are not standalone: they exist for the packages
+                // that need them, so offering an uninstall command would invite
+                // breaking those packages.
+                GroupBox(l(.uninstall)) {
+                    Label(l(.dependencyNotRemovable), systemImage: "lock.fill")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-            .padding(8)
         }
     }
 

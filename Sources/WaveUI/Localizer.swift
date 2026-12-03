@@ -130,6 +130,7 @@ enum L: CaseIterable {
     case dependents
     case noneDependents
     case uninstall
+    case dependencyNotRemovable
     case copyCommand
     case copied
     case doctorHint
@@ -305,6 +306,7 @@ final class Localizer {
             .dependents: "Required by",
             .noneDependents: "Nothing depends on it.",
             .uninstall: "Uninstall",
+            .dependencyNotRemovable: "Dependencies are installed for the packages that need them and cannot be removed on their own. Uninstall that package instead.",
             .copyCommand: "Copy",
             .copied: "Copied",
             .doctorHint: "Read-only check of the install tree. The exit code is the number of findings.",
@@ -438,6 +440,7 @@ final class Localizer {
             .dependents: "依赖此项的软件包",
             .noneDependents: "没有软件包依赖它。",
             .uninstall: "卸载",
+            .dependencyNotRemovable: "依赖是为需要它的软件包安装的，不能单独卸载。请卸载对应的软件包。",
             .copyCommand: "复制",
             .copied: "已复制",
             .doctorHint: "只读检查安装树；退出码就是发现的问题数量。",

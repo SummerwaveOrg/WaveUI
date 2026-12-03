@@ -74,6 +74,10 @@ public struct InstalledDetail: Decodable, Identifiable, Hashable, Sendable {
         case installedByUser = "installed_by_user"
     }
 
+    /// Packages may be removed on their own; dependencies belong to whoever
+    /// needs them, so `wave uninstall <dep>` is not a supported action.
+    public var isRemovable: Bool { kind == .package }
+
     /// The unversioned link points somewhere other than the newest version.
     public var linkIsStale: Bool {
         linked && linkedVersion != version

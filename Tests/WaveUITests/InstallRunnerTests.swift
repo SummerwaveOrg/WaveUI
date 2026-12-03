@@ -200,3 +200,26 @@ struct InstallReasonTextTests {
             == "作为依赖被带入")
     }
 }
+
+
+// MARK: - Removability
+
+@MainActor
+struct RemovabilityTests {
+    private func detail(kind: String) -> InstalledDetail {
+        let json = """
+        {"name":"libcxx","version":"23.1.2","versions":["23.1.2"],"kind":"\(kind)",
+         "requested":false,"installed_at":null,"arch":"arm64","tree":false,
+         "linked":false,"linked_version":null,"commands":[],"deps":[],
+         "path":"/opt/macwave/Shore/libcxx/23.1.2","size_bytes":1,"file":"",
+         "sha256":"","source":"","installed_by":null,"installed_by_user":null}
+        """
+        return try! JSONDecoder().decode(InstalledDetail.self, from: Data(json.utf8))
+    }
+
+    @Test
+    func onlyPackagesAreRemovable() {
+        #expect(detail(kind: "pkg").isRemovable)
+        #expect(!detail(kind: "dep").isRemovable)
+    }
+}
