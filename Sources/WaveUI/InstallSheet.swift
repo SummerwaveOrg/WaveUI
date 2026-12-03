@@ -88,6 +88,8 @@ struct InstallSheet: View {
     private var previewText: AttributedString {
         let name = upgradingAll ? "" : packageName.trimmingCharacters(in: .whitespaces)
         let refused = !name.isEmpty && !PackageNameRules.isValid(name)
+        // One token per name: `foo, bar` is two, and each of them is green.
+        let names = Set(PackageNameRules.entries(in: name))
 
         var text = AttributedString()
         for (index, token) in arguments.preview.split(separator: " ").enumerated() {
@@ -100,7 +102,7 @@ struct InstallSheet: View {
                 piece.foregroundColor = Color.waveSecondary
             } else if index == 1 {
                 piece.foregroundColor = .blue
-            } else if !name.isEmpty, token == Substring(name) {
+            } else if names.contains(token.trimmingCharacters(in: CharacterSet(charactersIn: ","))) {
                 if refused {
                     piece.foregroundColor = .red
                     piece.backgroundColor = Color.red.opacity(0.15)
