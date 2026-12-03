@@ -71,13 +71,25 @@ struct InstalledListView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 280)
+                .frame(minWidth: 220, idealWidth: 280, maxWidth: 320)
+                .layoutPriority(0)
 
-                Toggle(l(.hideDependencies), isOn: $hideDependencies)
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
+                // The label is a separate Text on purpose: `Toggle(text, isOn:)`
+                // with `.switch` lets the label collapse to zero width when the
+                // row gets tight, which is how this shipped without its text.
+                HStack(spacing: 6) {
+                    Toggle("", isOn: $hideDependencies)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                    Text(l(.hideDependencies))
+                        .font(.callout)
+                        .fixedSize()
+                        .foregroundStyle(.secondary)
+                }
+                .layoutPriority(1)
 
-                Spacer()
+                Spacer(minLength: 0)
             }
         }
         .padding(.horizontal, 16)
