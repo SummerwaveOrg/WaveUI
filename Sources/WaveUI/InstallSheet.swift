@@ -171,7 +171,7 @@ struct InstallSheet: View {
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(6)
-                    .foregroundStyle(canStart ? .primary : .secondary)
+                    .foregroundStyle(canStart ? Color.primary : Color.waveSecondary)
             } label: {
                 Text(l(.commandPreview))
             }
@@ -220,7 +220,7 @@ struct InstallSheet: View {
                     ForEach(runner.log) { line in
                         Text(line.text)
                             .font(.caption.monospaced())
-                            .foregroundStyle(line.isError ? .red : .secondary)
+                            .foregroundStyle(line.isError ? Color.red : Color.waveSecondary)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }

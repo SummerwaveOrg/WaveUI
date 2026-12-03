@@ -24,7 +24,7 @@ struct PackageKindIcon: View {
                     .font(.system(size: size))
             }
         }
-        .foregroundStyle(isDependency ? Color.blue : Color.orange)
+        .foregroundStyle(isDependency ? Color.waveDependencyBlue : Color.orange)
         .frame(width: 18, height: 18)
         .accessibilityHidden(true)
     }

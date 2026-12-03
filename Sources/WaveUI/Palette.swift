@@ -8,4 +8,8 @@ extension Color {
     /// so secondary text is pushed to 75% and tertiary to 55%.
     static let waveSecondary = Color(nsColor: .labelColor).opacity(0.75)
     static let waveTertiary = Color(nsColor: .labelColor).opacity(0.55)
+
+    /// Sky blue for dependency rows: softer than `.blue`, so it stays clearly
+    /// subordinate to the orange package boxes.
+    static let waveDependencyBlue = Color(red: 0.35, green: 0.64, blue: 0.95)
 }

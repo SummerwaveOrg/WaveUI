@@ -119,7 +119,7 @@ struct InstalledListView: View {
                         } label: {
                             Text(item.title(l))
                                 .font(.callout.weight(filter == item ? .semibold : .regular))
-                                .foregroundStyle(filter == item ? Color.white : Color.secondary)
+                                .foregroundStyle(filter == item ? Color.white : Color.waveSecondary)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 5)
                                 .background {
