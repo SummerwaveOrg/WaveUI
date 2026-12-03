@@ -52,6 +52,11 @@ struct InstalledListView: View {
             Divider()
             list
         }
+        .onChange(of: filter) { _, newValue in
+            if newValue == .dependencies {
+                hideDependencies = false
+            }
+        }
         .navigationTitle(l(.sectionInstalled))
         .background {
             // ⌘F used to be provided by `.searchable`; keep the shortcut after
@@ -154,6 +159,9 @@ struct InstalledListView: View {
                         .labelsHidden()
                         .toggleStyle(.switch)
                         .controlSize(.small)
+                        // The dependency filter shows nothing but dependencies,
+                        // so hiding them here would empty the list for no reason.
+                        .disabled(filter == .dependencies)
                     Text(l(.hideDependencies))
                         .font(.callout)
                         .fixedSize()
