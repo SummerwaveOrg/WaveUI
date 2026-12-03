@@ -10,6 +10,9 @@ final class AppModel {
     let setupError: String?
 
     var installed: [InstalledPackage] = []
+    var status: InstallStatus?
+    var doctorFindings: [DoctorFinding] = []
+    var configuration: String = ""
     var catalog: [String] = []
     var isLoading = false
     var errorMessage: String?
@@ -38,9 +41,31 @@ final class AppModel {
         defer { isLoading = false }
 
         do {
-            installed = try await store.installed()
-            catalog = try await store.catalog(force: force)
+            async let inventory = store.status()
+            async let list = store.installed()
+            async let catalogue = store.catalog(force: force)
+            status = try await inventory
+            installed = try await list
+            catalog = try await catalogue
             lastRefresh = Date()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func refreshDoctor() async {
+        guard let store else { return }
+        do {
+            doctorFindings = try await store.doctor()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func refreshConfiguration() async {
+        guard let store else { return }
+        do {
+            configuration = try await store.configuration()
         } catch {
             errorMessage = error.localizedDescription
         }

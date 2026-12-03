@@ -22,6 +22,11 @@ let package = Package(
         .executableTarget(
             name: "WaveUI",
             dependencies: ["WaveKit"],
+            // The Summerwave logo, used in the UI and to build the .icns that
+            // ships in the app bundle.
+            resources: [
+                .process("Resources"),
+            ],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
             ],
@@ -29,6 +34,13 @@ let package = Package(
         .testTarget(
             name: "WaveKitTests",
             dependencies: ["WaveKit"],
+            swiftSettings: [
+                .swiftLanguageMode(.v6),
+            ],
+        ),
+        .testTarget(
+            name: "WaveUITests",
+            dependencies: ["WaveUI", "WaveKit"],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
             ],

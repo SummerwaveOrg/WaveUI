@@ -3,16 +3,26 @@ import WaveKit
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Localizer.self) private var l
     @State private var section: SidebarItem? = .installed
     @State private var selectedPackage: String?
+    @State private var showingInstall = false
+    @State private var installTarget = ""
 
     var body: some View {
         NavigationSplitView {
-            List(SidebarItem.allCases, selection: $section) { item in
-                Label(item.title, systemImage: item.systemImage)
-                    .tag(item)
+            VStack(spacing: 0) {
+                List(SidebarItem.allCases, selection: $section) { item in
+                    Label(l(item.titleKey), systemImage: item.systemImage)
+                        .tag(item)
+                }
+                .listStyle(.sidebar)
+
+                Divider()
+                LanguagePicker()
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
             }
-            .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
         } content: {
             switch section ?? .installed {
@@ -20,30 +30,53 @@ struct ContentView: View {
                 InstalledListView(selection: $selectedPackage)
             case .discover:
                 DiscoverListView(selection: $selectedPackage)
+            case .doctor:
+                DoctorView()
+            case .config:
+                ConfigView()
             }
         } detail: {
             if let selectedPackage {
                 PackageDetailView(packageName: selectedPackage)
                     .id(selectedPackage)
             } else {
-                ContentUnavailableView(
-                    "Select a package",
-                    systemImage: "shippingbox",
-                    description: Text("Pick a package on the left to see its details."),
-                )
+                VStack(spacing: 10) {
+                    AppIconView(size: 88)
+                        .opacity(0.9)
+                    Text(l(.selectPackage))
+                        .font(.title3.weight(.semibold))
+                    Text(l(.selectPackageDetail))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .navigationSplitViewStyle(.balanced)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
+                    installTarget = selectedPackage ?? ""
+                    showingInstall = true
+                } label: {
+                    Label(l(.installEllipsis), systemImage: "plus")
+                }
+                .keyboardShortcut("i", modifiers: [.command])
+                .help(l(.installHelp))
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
                     Task { await model.refresh() }
                 } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+                    Label(l(.refresh), systemImage: "arrow.clockwise")
                 }
                 .disabled(model.isLoading)
-                .help("Reload the installed list and the package index")
+                .help(l(.refreshHelp))
             }
+        }
+        .sheet(isPresented: $showingInstall) {
+            InstallSheet(packageName: installTarget)
+                .environment(model)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusBar()
@@ -51,8 +84,8 @@ struct ContentView: View {
         .task {
             await model.refresh(force: false)
         }
-        .alert("wave error", isPresented: errorIsPresented) {
-            Button("OK") { model.errorMessage = nil }
+        .alert(l(.waveError), isPresented: errorIsPresented) {
+            Button(l(.ok)) { model.errorMessage = nil }
         } message: {
             Text(model.errorMessage ?? "")
         }
@@ -68,18 +101,19 @@ struct ContentView: View {
 
 private struct StatusBar: View {
     @Environment(AppModel.self) private var model
+    @Environment(Localizer.self) private var l
 
     var body: some View {
         HStack(spacing: 12) {
             if model.isLoading {
                 ProgressView().controlSize(.small)
             }
-            Text("\(model.installed.count) installed")
+            Text(l(.installedCount, model.installed.count))
             Text("·")
-            Text("\(model.catalog.count) in the index")
+            Text(l(.indexCount, model.catalog.count))
             Spacer()
             if let lastRefresh = model.lastRefresh {
-                Text("Updated \(lastRefresh.formatted(date: .omitted, time: .shortened))")
+                Text(l(.updated, lastRefresh.formatted(date: .omitted, time: .shortened)))
                     .foregroundStyle(.secondary)
             } else if let setupError = model.setupError {
                 Text(setupError)
@@ -90,5 +124,28 @@ private struct StatusBar: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .background(.bar)
+    }
+}
+
+
+/// Sidebar language switch. The choice is remembered across launches.
+private struct LanguagePicker: View {
+    @Environment(Localizer.self) private var l
+
+    var body: some View {
+        @Bindable var localizer = l
+        HStack(spacing: 6) {
+            Image(systemName: "globe")
+                .foregroundStyle(.secondary)
+                .font(.caption)
+            Picker(l(.language), selection: $localizer.language) {
+                ForEach(AppLanguage.allCases) { language in
+                    Text(language.displayName).tag(language)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .controlSize(.small)
+        }
     }
 }

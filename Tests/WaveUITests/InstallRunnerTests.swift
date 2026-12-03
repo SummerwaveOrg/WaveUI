@@ -1,0 +1,152 @@
+import Foundation
+import Testing
+import WaveKit
+@testable import WaveUI
+
+@MainActor
+struct InstallRunnerTests {
+    private func makeExecutable(_ body: String) throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let script = directory.appendingPathComponent("wave")
+        try body.write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        return script
+    }
+
+    private func waitUntilFinished(_ runner: InstallRunner) async throws {
+        for _ in 0..<200 {
+            if runner.finished { return }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        Issue.record("runner did not finish in time")
+    }
+
+    @Test
+    func recordsProgressAndCompletion() async throws {
+        let script = try makeExecutable(#"""
+        #!/bin/sh
+        printf '%s\n' '{"event":"plan","steps":["download"]}'
+        printf '%s\n' '{"event":"step","name":"download","status":"start"}'
+        printf '%s\n' '{"event":"progress","step":"download","done":100,"total":100,"percent":100}'
+        printf '%s\n' '{"event":"done","package":"jq","version":"1.8.2","bin":"jq","linked":true}'
+        exit 0
+        """#)
+        let model = AppModel(cli: WaveCLI(executable: script))
+        let runner = InstallRunner()
+
+        runner.start(OperationArguments(operation: .install, packages: ["jq"]), model: model)
+        try await waitUntilFinished(runner)
+
+        #expect(runner.succeeded)
+        #expect(runner.percent == 100)
+        #expect(runner.installedPackage == "jq")
+        #expect(runner.failure == nil)
+        #expect(runner.log.contains { $0.text.contains("done: jq@1.8.2") })
+    }
+
+    @Test
+    func errorEventBecomesFailure() async throws {
+        let script = try makeExecutable(#"""
+        #!/bin/sh
+        printf '%s\n' '{"event":"error","message":"payload not found","hint":["retry later"]}'
+        exit 1
+        """#)
+        let model = AppModel(cli: WaveCLI(executable: script))
+        let runner = InstallRunner()
+
+        runner.start(OperationArguments(operation: .install, packages: ["jq"]), model: model)
+        try await waitUntilFinished(runner)
+
+        #expect(!runner.succeeded)
+        #expect(runner.failure?.contains("payload not found") == true)
+        #expect(runner.log.contains { $0.isError && $0.text.contains("retry later") })
+    }
+
+    @Test
+    func silentExitWithoutErrorEventBecomesFailure() async throws {
+        let script = try makeExecutable(#"""
+        #!/bin/sh
+        echo 'boom' >&2
+        exit 3
+        """#)
+        let model = AppModel(cli: WaveCLI(executable: script))
+        let runner = InstallRunner()
+
+        runner.start(OperationArguments(operation: .upgrade, packages: ["jq"]), model: model)
+        try await waitUntilFinished(runner)
+
+        #expect(!runner.succeeded)
+        #expect(runner.failure?.contains("boom") == true)
+    }
+
+    @Test
+    func passedArgumentsReachTheProcess() async throws {
+        // The fake reports its own argv so the test also pins --json-progress.
+        let script = try makeExecutable(#"""
+        #!/bin/sh
+        printf '{"event":"package","name":"%s","status":"ok"}\n' "$*"
+        exit 0
+        """#)
+        let model = AppModel(cli: WaveCLI(executable: script))
+        let runner = InstallRunner()
+        let arguments = OperationArguments(
+            operation: .upgrade,
+            packages: ["jq"],
+            removeOldVersions: true,
+            maxTime: "1min",
+        )
+
+        runner.start(arguments, model: model)
+        try await waitUntilFinished(runner)
+
+        let line = runner.log.map(\.text).joined(separator: "\n")
+        #expect(line.contains("upgrade jq --remove-old-versions --max-time 1min --json-progress"))
+    }
+}
+
+// MARK: - Localization
+
+@MainActor
+struct LocalizerTests {
+    @Test
+    func everyKeyExistsInEveryLanguage() {
+        var problems: [String] = []
+        for language in AppLanguage.allCases {
+            let table = Localizer.table(language)
+            for key in L.allCases where table[key] == nil || table[key]?.isEmpty == true {
+                problems.append("\(language.rawValue) is missing \(key)")
+            }
+        }
+        #expect(problems.isEmpty, "\(problems)")
+    }
+
+    @Test
+    func formatArgumentsAreApplied() {
+        let english = Localizer(language: .english)
+        #expect(english(.installedCount, 3) == "3 installed")
+
+        let chinese = Localizer(language: .chineseSimplified)
+        #expect(chinese(.installedCount, 3) == "已安装 3 个")
+        #expect(chinese(.isInstalled, "jq") == "jq 已安装")
+        #expect(chinese(.versionsCount, "1.8.2") == "版本 1.8.2")
+    }
+
+    @Test
+    func languageChangeIsPersistedAndRead() {
+        let defaults = UserDefaults.standard
+        let previous = defaults.string(forKey: "WaveUI.language")
+        defer {
+            if let previous { defaults.set(previous, forKey: "WaveUI.language") }
+            else { defaults.removeObject(forKey: "WaveUI.language") }
+        }
+
+        let localizer = Localizer(language: .chineseSimplified)
+        #expect(localizer(.cancel) == "取消")
+        #expect(defaults.string(forKey: "WaveUI.language") == "zh-Hans")
+
+        let reloaded = Localizer()
+        #expect(reloaded.language == .chineseSimplified)
+    }
+}

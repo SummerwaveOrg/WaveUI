@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DiscoverListView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Localizer.self) private var l
     let selection: Binding<String?>
     @State private var search = ""
 
@@ -12,14 +13,14 @@ struct DiscoverListView: View {
 
     var body: some View {
         List(filtered, id: \.self, selection: selection) { name in
-            PackageRow(name: name, detail: "In the index")
+            PackageRow(name: name, detail: l(.inTheIndex))
                 .tag(name)
         }
-        .navigationTitle("Discover")
-        .searchable(text: $search, placement: .toolbar, prompt: "Search the package index")
+        .navigationTitle(l(.sectionDiscover))
+        .searchable(text: $search, placement: .toolbar, prompt: l(.searchIndex))
         .overlay {
             if model.isLoading && model.catalog.isEmpty {
-                ProgressView("Reading the package index…")
+                ProgressView(l(.readingIndex))
             } else if filtered.isEmpty {
                 ContentUnavailableView.search(text: search)
             }

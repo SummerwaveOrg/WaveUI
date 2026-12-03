@@ -3,9 +3,10 @@
 A macOS GUI for [Summerwave](../Summerwave) (`wave`), modelled on
 [Homebrew BrewUI](https://github.com/Homebrew/BrewUI).
 
-**Status: M0 (read-only UI) + M2 progress plumbing.** Browse what is installed,
-browse/search the index, inspect one package, and consume the CLI's NDJSON
-install stream. The UI for install/upgrade buttons is the next step.
+**Status: M0 + M1 + M2 plumbing + BrewUI-style inventory.** Installed list with
+kind filters, a full detail pane (receipt, dependencies, dependents, uninstall
+command), Discover, Doctor, Configuration, and an install sheet that streams
+`--json-progress` events. Bilingual UI (简体中文 / English).
 
 ## Requirements
 
@@ -15,6 +16,7 @@ install stream. The UI for install/upgrade buttons is the next step.
   - `wave search --all --json`
   - `wave info <name> --json` (with `bin_name`, `url`, `file`, `sha256`, `deps`)
   - `wave install|upgrade|reinstall … --json-progress` (NDJSON events)
+  - `wave status --json` (local inventory: kind, size, date, deps, linked state)
 
 ## Run
 
@@ -49,7 +51,23 @@ The GUI never reimplements version comparison, platform tags or mirror auth —
 those live in the CLI, and the GUI only consumes the JSON added on the
 `uiadapt` branch.
 
-## Installing from the app (API ready, UI pending)
+## Screens
+
+- **Installed** — "Your packages" with an all/packages/dependencies filter, a
+  hide-dependencies switch, kind badges and a green check when the unversioned
+  link is live.
+- **Detail** — details grid (installed, latest, installed on, reason, size,
+  arch, path, commands, source), dependencies, "required by" (derived from
+  every receipt's `deps`), and the `wave uninstall …` command with Copy.
+- **Discover** — the whole index, searchable.
+- **Doctor** — `wave doctor --raw` findings, colour-coded by severity.
+- **Configuration** — `wave basedir` and `wave mirror` (passwords masked by the CLI).
+- **Install sheet (⌘I)** — package name, install/upgrade/reinstall, the common
+  arguments (-C, -X, --max-time, --content-time, --connect-timeout), a free-form
+  box for anything else, a command preview, then live progress and an event log.
+  Dangerous arguments (`--skip-ssl`, `--force`) require a red confirmation.
+
+## Installing from the app
 
 `WaveKit` already speaks the progress protocol:
 
@@ -73,7 +91,12 @@ while a run is in flight.
 
 ## Known limitations
 
-- **The read-only UI has no install/upgrade buttons yet.**
+- **No Upgrades page yet.** It needs a network comparison; the CLI's `wave latest`
+  still prints platform tags in its version column, so the page waits for an
+  `outdated --json` command rather than parsing that text.
+- **No local index.** Deliberately out of scope for now (the maintainer is
+  designing it separately); the app reads the index over the network on start.
+- **Services** has no Summerwave equivalent, so it is absent rather than empty.
 - **Environment variables.** When launched from Finder, the app does not inherit
   the `MACWAVE_*_DOMAIN` mirror variables from your shell, so the CLI falls back
   to the default addresses. Run from a terminal for now; a Keychain-backed mirror

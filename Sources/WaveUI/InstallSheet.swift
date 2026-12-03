@@ -1,0 +1,298 @@
+import SwiftUI
+import WaveKit
+
+/// The install sheet: package name, an operation picker, the common arguments
+/// worth a control, a free-form box for everything else, and — once it starts —
+/// live progress and the event log.
+struct InstallSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Localizer.self) private var l
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var packageName: String
+    @State private var operation: WaveCLI.Operation = .install
+    @State private var resume = false
+    @State private var removeOldVersions = false
+    @State private var maxTime = ""
+    @State private var contentTime = ""
+    @State private var connectTimeout = ""
+    @State private var extraArguments = ""
+    @State private var runner = InstallRunner()
+    @State private var pendingWarnings: [SafetyWarning] = []
+
+    init(packageName: String = "") {
+        _packageName = State(initialValue: packageName)
+    }
+
+    private var arguments: OperationArguments {
+        OperationArguments(
+            operation: operation,
+            packages: [packageName.trimmingCharacters(in: .whitespaces)],
+            resume: resume,
+            removeOldVersions: removeOldVersions,
+            maxTime: maxTime,
+            contentTime: contentTime,
+            connectTimeout: connectTimeout,
+            extraArguments: extraArguments,
+        )
+    }
+
+    private var canStart: Bool {
+        !runner.isRunning && !arguments.isEmptyPackageList
+    }
+
+    /// Warnings for whatever is currently typed, so the red hint appears while
+    /// the user types instead of only after pressing Install.
+    private var warnings: [SafetyWarning] {
+        SafetyWarning.detect(in: ShellWords.split(extraArguments))
+    }
+
+    var body: some View {
+        ZStack {
+            VStack(alignment: .leading, spacing: 16) {
+                header
+
+                if runner.isRunning || runner.finished {
+                    progressSection
+                } else {
+                    form
+                }
+
+                Divider()
+                footer
+            }
+            .padding(20)
+            .frame(width: 560)
+
+            if !pendingWarnings.isEmpty {
+                DangerousArgumentsDialog(
+                    warnings: pendingWarnings,
+                    onCancel: { pendingWarnings = [] },
+                    onConfirm: {
+                        pendingWarnings = []
+                        runner.start(arguments, model: model)
+                    },
+                )
+                .padding(-20)
+            }
+        }
+        .frame(width: 560)
+        .interactiveDismissDisabled(runner.isRunning || !pendingWarnings.isEmpty)
+    }
+
+    // MARK: - Header
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            AppIconView(size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(l(.installTitle))
+                    .font(.headline)
+                Text(l(.installSubtitle))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+    }
+
+    // MARK: - Form
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                TextField(l(.packageNamePrompt), text: $packageName)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.body.monospaced())
+                    .onSubmit { if canStart { start() } }
+
+                Picker("", selection: $operation) {
+                    Text(l(.operationInstall)).tag(WaveCLI.Operation.install)
+                    Text(l(.operationUpgrade)).tag(WaveCLI.Operation.upgrade)
+                    Text(l(.operationReinstall)).tag(WaveCLI.Operation.reinstall)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 240)
+            }
+
+            GroupBox {
+                VStack(alignment: .leading, spacing: 10) {
+                    Toggle(isOn: $resume) {
+                        FlagRow(flag: "-C, --continue", detail: l(.resumeDetail))
+                    }
+
+                    Toggle(isOn: $removeOldVersions) {
+                        FlagRow(flag: "-X, --remove-old-versions",
+                                detail: l(.removeOldDetail))
+                    }
+                    .disabled(!arguments.removeOldVersionsAvailable)
+                    .help(arguments.removeOldVersionsAvailable
+                        ? l(.removeOldHelpOn)
+                        : l(.removeOldHelpOff))
+
+                    TimeoutRow(flag: "--max-time", hint: "40s, 1min, 2h", text: $maxTime)
+                    TimeoutRow(flag: "--content-time", hint: "e.g. 2min", text: $contentTime)
+                    TimeoutRow(flag: "--connect-timeout", hint: "e.g. 10s", text: $connectTimeout)
+                }
+                .padding(6)
+            } label: {
+                Text(l(.arguments))
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(l(.additionalArguments))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                TextField("--proxy http://127.0.0.1:8080 --limit-rate 1M", text: $extraArguments,
+                          axis: .vertical)
+                    .lineLimit(1...3)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.body.monospaced())
+
+                if !warnings.isEmpty {
+                    Label(
+                        l(.dangerInline, warnings.map(\.flag).joined(separator: ", ")),
+                        systemImage: "exclamationmark.triangle.fill",
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                }
+            }
+
+            GroupBox {
+                Text(arguments.preview)
+                    .font(.callout.monospaced())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(6)
+                    .foregroundStyle(canStart ? .primary : .secondary)
+            } label: {
+                Text(l(.commandPreview))
+            }
+        }
+    }
+
+    // MARK: - Progress
+
+    private var progressSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let failure = runner.failure {
+                Label(failure, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+                    .font(.callout)
+            } else if runner.finished {
+                Label(l(.finished), systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .font(.callout)
+            }
+
+            if let percent = runner.percent {
+                ProgressView(value: Double(percent), total: 100) {
+                    Text(runner.currentStep.isEmpty ? l(.working) : runner.currentStep)
+                        .font(.caption)
+                } currentValueLabel: {
+                    Text("\(percent)%").font(.caption.monospacedDigit())
+                }
+            } else if runner.isRunning {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(runner.currentStep.isEmpty ? l(.starting) : runner.currentStep)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(runner.log) { line in
+                        Text(line.text)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(line.isError ? .red : .secondary)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(6)
+            }
+            .frame(height: 220)
+            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+        }
+    }
+
+    // MARK: - Footer
+
+    private var footer: some View {
+        HStack {
+            if runner.finished, let installed = runner.installedPackage {
+                Text(l(.isInstalled, installed))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if runner.isRunning {
+                Button(l(.cancel), role: .cancel) { runner.cancel() }
+            } else if runner.finished {
+                Button(l(.installAnother)) {
+                    runner = InstallRunner()
+                    packageName = ""
+                }
+                Button(l(.done)) { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+            } else {
+                Button(l(.cancel)) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button(l(.installAction)) { start() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!canStart)
+            }
+        }
+    }
+
+    private func start() {
+        let found = warnings
+        if found.isEmpty {
+            runner.start(arguments, model: model)
+        } else {
+            pendingWarnings = found
+        }
+    }
+}
+
+private struct FlagRow: View {
+    let flag: String
+    let detail: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(flag)
+                .font(.callout.monospaced())
+            Text(detail)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct TimeoutRow: View {
+    @Environment(Localizer.self) private var l
+    let flag: String
+    let hint: String
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(flag)
+                .font(.callout.monospaced())
+                .frame(width: 170, alignment: .leading)
+            TextField(hint, text: $text)
+                .textFieldStyle(.roundedBorder)
+                .font(.callout.monospaced())
+                .frame(width: 160)
+            if text.isEmpty {
+                Text(l(.notSet)).font(.caption).foregroundStyle(.tertiary)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}

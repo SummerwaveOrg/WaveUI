@@ -59,6 +59,30 @@ public struct WaveCLI: Sendable {
         return try decode(SearchResult.self, from: result).packages
     }
 
+    public func status() async throws -> InstallStatus {
+        let result = try await run(["status", "--json"])
+        return try decode(InstallStatus.self, from: result)
+    }
+
+    /// `wave doctor --raw`. Note: the exit code is the *number of findings*, so
+    /// `run()` succeeding or failing is not the signal — the parsed lines are.
+    public func doctor() async throws -> [DoctorFinding] {
+        let result = try await run(["doctor", "--raw"])
+        return DoctorFinding.parse(result.stdout)
+    }
+
+    /// `wave mirror` and `wave basedir`: the configuration the CLI actually uses.
+    /// Passwords in the mirror output are already masked by the CLI.
+    public func configuration() async throws -> String {
+        async let mirror = run(["mirror"])
+        async let base = run(["basedir", "--raw"])
+        let (mirrorResult, baseResult) = try await (mirror, base)
+        return [
+            "base_dir\n" + baseResult.stdout.trimmingCharacters(in: .whitespacesAndNewlines),
+            "mirror\n" + mirrorResult.stdout.trimmingCharacters(in: .whitespacesAndNewlines),
+        ].joined(separator: "\n\n")
+    }
+
     public func info(_ name: String) async throws -> PackageInfo {
         let result = try await run(["info", name, "--json"])
         return try decode(PackageInfo.self, from: result)

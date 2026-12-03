@@ -261,3 +261,197 @@ struct WaveEventVariantsTests {
         #expect(event == .unknown(type: "someday-new-event"))
     }
 }
+
+// MARK: - Arguments builder
+
+struct OperationArgumentsTests {
+    @Test
+    func buildsTheCommonFlagsInOrder() {
+        let arguments = OperationArguments(
+            operation: .install,
+            packages: ["jq", "yq"],
+            resume: true,
+            maxTime: "1min",
+            contentTime: "2min",
+            connectTimeout: "10s",
+            extraArguments: "--proxy http://127.0.0.1:8080",
+        )
+        #expect(arguments.argumentList() == [
+            "install", "jq", "yq",
+            "--continue",
+            "--max-time", "1min",
+            "--content-time", "2min",
+            "--connect-timeout", "10s",
+            "--proxy", "http://127.0.0.1:8080",
+        ])
+        #expect(arguments.preview.hasPrefix("wave install jq yq --continue"))
+    }
+
+    @Test
+    func emptyValuesAreOmitted() {
+        let arguments = OperationArguments(packages: ["jq"], maxTime: "   ", contentTime: "")
+        #expect(arguments.argumentList() == ["install", "jq"])
+    }
+
+    @Test
+    func removeOldVersionsOnlyForUpgrade() {
+        var arguments = OperationArguments(operation: .install, packages: ["jq"], removeOldVersions: true)
+        #expect(!arguments.argumentList().contains("--remove-old-versions"))
+        #expect(!arguments.removeOldVersionsAvailable)
+
+        arguments.operation = .upgrade
+        #expect(arguments.removeOldVersionsAvailable)
+        #expect(arguments.argumentList().contains("--remove-old-versions"))
+    }
+
+    @Test
+    func extraArgumentsSurviveQuoting() {
+        let arguments = OperationArguments(
+            packages: ["jq"],
+            extraArguments: #"--proxy "http://127.0.0.1:8080" --limit-rate '1M'"#,
+        )
+        #expect(arguments.argumentList() == [
+            "install", "jq", "--proxy", "http://127.0.0.1:8080", "--limit-rate", "1M",
+        ])
+    }
+}
+
+struct ShellWordsTests {
+    @Test
+    func splitsOnWhitespace() {
+        #expect(ShellWords.split("  --a   b\tc \n") == ["--a", "b", "c"])
+    }
+
+    @Test
+    func keepsQuotedSpacesInOneWord() {
+        #expect(ShellWords.split(#"--path "/tmp/a b/c""#) == ["--path", "/tmp/a b/c"])
+        #expect(ShellWords.split("--path '/tmp/a b/c'") == ["--path", "/tmp/a b/c"])
+    }
+
+    @Test
+    func emptyInputIsNoArguments() {
+        #expect(ShellWords.split("   ") == [])
+    }
+
+    @Test
+    func escapesInsideDoubleQuotes() {
+        #expect(ShellWords.split(#""a\"b""#) == [#"a"b"#])
+    }
+}
+
+// MARK: - Safety warnings
+
+struct SafetyWarningTests {
+    @Test
+    func flagsTheInsecureTransport() {
+        let warnings = SafetyWarning.detect(in: ShellWords.split("--skip-ssl"))
+        #expect(warnings == [SafetyWarning(flag: "--skip-ssl", reason: .insecureTransport)])
+    }
+
+    @Test
+    func normalisesForceSpellings() {
+        let shorthand = SafetyWarning.detect(in: ShellWords.split("-F"))
+        let longhand = SafetyWarning.detect(in: ShellWords.split("--force"))
+        #expect(shorthand == longhand)
+        #expect(shorthand.first?.flag == "--force")
+        #expect(shorthand.first?.reason == .unsupportedOS)
+    }
+
+    @Test
+    func deduplicatesByReason() {
+        let warnings = SafetyWarning.detect(in: ShellWords.split("-F --force --skip-ssl --limit-rate 1M"))
+        #expect(warnings.count == 2)
+        // Order follows the input, so the dialog lists flags as the user typed them.
+        #expect(warnings.map(\.flag) == ["--force", "--skip-ssl"])
+    }
+
+    @Test
+    func safeArgumentsProduceNoWarnings() {
+        #expect(SafetyWarning.detect(in: ShellWords.split("--proxy http://127.0.0.1:8080 --max-time 1min")).isEmpty)
+        #expect(SafetyWarning.detect(in: []).isEmpty)
+    }
+
+    @Test
+    func detectsFlagsWrittenWithAnEqualsSign() {
+        // `--skip-ssl=true` is not a real spelling, but the splitter should still
+        // normalise `name=value` rather than miss the flag entirely.
+        let warnings = SafetyWarning.detect(in: ["--force=1"])
+        #expect(warnings.map(\.reason) == [.unsupportedOS])
+    }
+}
+
+// MARK: - Install status
+
+struct InstallStatusTests {
+    private let json = """
+    {
+      "base_dir": "/opt/macwave",
+      "packages": [
+        {"name":"python3","version":"3.14.10","versions":["3.14.8","3.14.10"],
+         "kind":"pkg","requested":true,"installed_at":"2026-12-01T10:00:00Z",
+         "arch":"arm64","tree":true,"linked":true,"linked_version":"3.14.8",
+         "commands":["python3"],"deps":["openssl@3.6.5"],
+         "path":"/opt/macwave/Shore/python3/3.14.10","size_bytes":1048576,
+         "file":"python3@3.14.10.macos-arm64.tar.bz2","sha256":"abc",
+         "source":"https://mirror.example/python3","installed_by":"0.1.4"},
+        {"name":"openssl","version":"3.6.5","versions":["3.6.5"],
+         "kind":"dep","requested":false,"installed_at":null,"arch":"arm64",
+         "tree":false,"linked":false,"linked_version":null,"commands":[],
+         "deps":[],"path":"/opt/macwave/Shore/openssl/3.6.5","size_bytes":2048,
+         "file":"","sha256":"","source":"","installed_by":null}
+      ]
+    }
+    """
+
+    @Test
+    func decodesFields() throws {
+        let status = try JSONDecoder().decode(InstallStatus.self, from: Data(json.utf8))
+        #expect(status.baseDir == "/opt/macwave")
+        #expect(status.packages.count == 2)
+
+        let python = try #require(status.package(named: "python3"))
+        #expect(python.kind == .package)
+        #expect(python.versions == ["3.14.8", "3.14.10"])
+        #expect(python.linkedVersion == "3.14.8")
+        #expect(python.linkIsStale)
+        #expect(python.deps == ["openssl@3.6.5"])
+        #expect(python.sizeBytes == 1_048_576)
+        #expect(python.installedDate != nil)
+
+        let openssl = try #require(status.package(named: "openssl"))
+        #expect(openssl.kind == .dependency)
+        #expect(openssl.installedDate == nil)
+        #expect(!openssl.linkIsStale)
+    }
+
+    @Test
+    func derivesDependentsFromDeps() throws {
+        let status = try JSONDecoder().decode(InstallStatus.self, from: Data(json.utf8))
+        #expect(status.dependents(of: "openssl") == ["python3"])
+        #expect(status.dependents(of: "python3").isEmpty)
+    }
+}
+
+// MARK: - Doctor output
+
+struct DoctorFindingTests {
+    @Test
+    func parsesRawLines() {
+        let output = """
+        error\tlinks\tbin/jq points at a missing version
+        warning\torphans\tShore/libfoo/1.0 has no commands
+        not a finding line
+        """
+        let findings = DoctorFinding.parse(output)
+        #expect(findings.count == 2)
+        #expect(findings[0].severity == "error")
+        #expect(findings[0].isError)
+        #expect(findings[1].check == "orphans")
+        #expect(!findings[1].isError)
+    }
+
+    @Test
+    func cleanOutputIsEmpty() {
+        #expect(DoctorFinding.parse("").isEmpty)
+    }
+}

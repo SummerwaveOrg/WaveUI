@@ -1,116 +1,200 @@
 import SwiftUI
 import WaveKit
 
+/// One package: the local receipt (from `wave status`) plus the index record
+/// (from `wave info`). Mirrors BrewUI's detail pane: a details grid, the
+/// dependency list, who depends on it, and the uninstall command ready to copy.
 struct PackageDetailView: View {
     let packageName: String
     @Environment(AppModel.self) private var model
+    @Environment(Localizer.self) private var l
     @State private var info: PackageInfo?
-    @State private var errorMessage: String?
+    @State private var infoError: String?
+    @State private var copied = false
+
+    private var installed: InstalledDetail? {
+        model.status?.package(named: packageName)
+    }
+
+    private var dependents: [String] {
+        model.status?.dependents(of: packageName) ?? []
+    }
 
     var body: some View {
-        Group {
-            if let info {
-                detail(info)
-            } else if let errorMessage {
-                ContentUnavailableView(
-                    "Could not load \(packageName)",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(errorMessage),
-                )
-            } else {
-                ProgressView("Loading \(packageName)…")
-            }
-        }
-        .navigationTitle(packageName)
-        .task(id: packageName) {
-            await load()
-        }
-    }
-
-    private func load() async {
-        errorMessage = nil
-        switch await model.info(packageName) {
-        case let .success(value):
-            info = value
-        case let .failure(error):
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    @ViewBuilder
-    private func detail(_ info: PackageInfo) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                header(info)
-                metadata(info)
-                if let deps = info.deps, !deps.isEmpty {
-                    dependencies(deps)
-                }
-                if let license = info.license, !license.isEmpty {
-                    textSection("License", license)
-                }
+            VStack(alignment: .leading, spacing: 22) {
+                header
+                detailsSection
+                dependenciesSection
+                dependentsSection
+                uninstallSection
             }
             .padding(24)
-            .frame(maxWidth: 760, alignment: .leading)
+            .frame(maxWidth: 820, alignment: .leading)
         }
+        .navigationTitle(packageName)
+        .task(id: packageName) { await loadInfo() }
     }
 
-    private func header(_ info: PackageInfo) -> some View {
+    // MARK: - Header
+
+    private var header: some View {
         HStack(alignment: .top, spacing: 16) {
-            Image(systemName: "shippingbox.fill")
-                .font(.system(size: 44))
-                .foregroundStyle(.tint)
+            AppIconView(size: 58)
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Text(info.displayName)
+                    Text(packageName)
                         .font(.largeTitle.bold())
-                    if info.isInstalled {
-                        Text("Installed")
+                    if let installed {
+                        Text(installed.kind == .package ? l(.kindPackage) : l(.kindDependency))
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(.green.opacity(0.15), in: Capsule())
-                            .foregroundStyle(.green)
+                            .background(.quaternary, in: Capsule())
+                        if installed.linked {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(.green)
+                        }
                     }
                 }
-                if let description = info.description {
+                if let description = info?.description {
                     Text(description)
                         .font(.title3)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if let infoError {
+                    Text(infoError)
+                        .font(.caption)
+                        .foregroundStyle(.red)
                 }
-                if let author = info.author {
+                if let author = info?.author {
                     Text(author)
                         .font(.callout)
                         .foregroundStyle(.tertiary)
+                        .lineLimit(2)
                 }
             }
             Spacer(minLength: 0)
         }
     }
 
-    private func metadata(_ info: PackageInfo) -> some View {
-        GroupBox("Details") {
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
-                row("Latest", info.availableVersion ?? "—")
-                row("Installed", info.installed.isEmpty ? "—" : info.installed.joined(separator: ", "))
-                row("Available", info.available.isEmpty ? "—" : info.available.joined(separator: ", "))
-                if let minOS = info.minOS {
-                    row("Requires macOS", "\(minOS) or later")
+    // MARK: - Details
+
+    private var detailsSection: some View {
+        GroupBox(l(.details)) {
+            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
+                if let installed {
+                    row(l(.installedLabel), "\(installed.name) \(installed.version)")
+                    row(l(.latest), info?.availableVersion ?? "—")
+                    if let date = installed.installedDate {
+                        row(l(.installedOn), date.formatted(date: .abbreviated, time: .shortened))
+                    }
+                    row(l(.installReason),
+                        installed.requested ? l(.reasonRequested) : l(.reasonDependency))
+                    row(l(.size), ByteCountFormatter.string(
+                        fromByteCount: Int64(installed.sizeBytes), countStyle: .file))
+                    if let arch = installed.arch {
+                        row(l(.archLabel), arch)
+                    }
+                    row(l(.pathLabel), installed.path)
+                    if !installed.commands.isEmpty {
+                        row(l(.commandsLabel), installed.commands.joined(separator: ", "))
+                    }
+                    if !installed.source.isEmpty {
+                        row(l(.sourceLabel), installed.source)
+                    }
+                } else {
+                    row(l(.latest), info?.availableVersion ?? "—")
                 }
-                if let binName = info.binName {
-                    row("Binary", binName)
-                }
-                if let homepage = info.homepage, let url = URL(string: homepage) {
+
+                if let license = info?.license, !license.isEmpty {
                     GridRow {
-                        Text("Homepage").foregroundStyle(.secondary)
-                        Link(homepage, destination: url)
-                            .lineLimit(1)
+                        Text(l(.license)).foregroundStyle(.secondary)
+                        Text(license)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if let homepage = info?.homepage, let url = URL(string: homepage) {
+                    GridRow {
+                        Text(l(.homepage)).foregroundStyle(.secondary)
+                        Link(homepage, destination: url).lineLimit(1)
                     }
                 }
             }
             .padding(8)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var dependenciesSection: some View {
+        GroupBox(l(.dependencies) + " (\(installed?.deps.count ?? 0))") {
+            let deps = installed?.deps ?? []
+            if deps.isEmpty {
+                Text("—").padding(8).frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(deps, id: \.self) { dependency in
+                        Text(dependency).font(.callout.monospaced())
+                    }
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var dependentsSection: some View {
+        GroupBox(l(.dependents)) {
+            if dependents.isEmpty {
+                Text(l(.noneDependents))
+                    .foregroundStyle(.secondary)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(dependents, id: \.self) { name in
+                        Label(name, systemImage: "arrow.turn.down.right")
+                            .font(.callout)
+                    }
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var uninstallSection: some View {
+        GroupBox(l(.uninstall)) {
+            HStack(spacing: 10) {
+                Text(uninstallCommand)
+                    .font(.callout.monospaced())
+                    .textSelection(.enabled)
+                Spacer()
+                Button {
+                    copyUninstallCommand()
+                } label: {
+                    Label(copied ? l(.copied) : l(.copyCommand),
+                          systemImage: copied ? "checkmark" : "doc.on.doc")
+                }
+                .controlSize(.small)
+            }
+            .padding(8)
+        }
+    }
+
+    private var uninstallCommand: String {
+        "wave uninstall \(packageName)"
+    }
+
+    private func copyUninstallCommand() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(uninstallCommand, forType: .string)
+        copied = true
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            copied = false
         }
     }
 
@@ -121,25 +205,10 @@ struct PackageDetailView: View {
         }
     }
 
-    private func dependencies(_ deps: [String]) -> some View {
-        GroupBox("Dependencies (\(deps.count))") {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(deps, id: \.self) { dependency in
-                    Text(dependency).font(.callout.monospaced())
-                }
-            }
-            .padding(8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private func textSection(_ title: String, _ body: String) -> some View {
-        GroupBox(title) {
-            Text(body)
-                .font(.callout)
-                .textSelection(.enabled)
-                .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private func loadInfo() async {
+        switch await model.info(packageName) {
+        case let .success(value): info = value
+        case let .failure(error): infoError = error.localizedDescription
         }
     }
 }

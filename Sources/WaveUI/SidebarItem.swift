@@ -4,13 +4,17 @@ import SwiftUI
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     case installed
     case discover
+    case doctor
+    case config
 
     var id: String { rawValue }
 
-    var title: String {
+    var titleKey: L {
         switch self {
-        case .installed: "Installed"
-        case .discover: "Discover"
+        case .installed: .sectionInstalled
+        case .discover: .sectionDiscover
+        case .doctor: .sectionDoctor
+        case .config: .sectionConfig
         }
     }
 
@@ -18,6 +22,8 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .installed: "cube.box.fill"
         case .discover: "magnifyingglass"
+        case .doctor: "stethoscope"
+        case .config: "gearshape"
         }
     }
 }
