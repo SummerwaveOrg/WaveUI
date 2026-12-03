@@ -140,9 +140,9 @@ public struct WaveCLI: Sendable {
 
     /// Runs `wave` and returns its captured output.
     ///
-    /// M0 only calls short, read-only commands (`list`, `search`, `info`,
-    /// `linkquery`), whose output is far below the pipe buffer. Streaming
-    /// (needed for install/upgrade progress) is deliberately deferred to M2.
+    /// Both pipes are drained while the child runs. Reading them only after
+    /// `waitUntilExit()` deadlocks as soon as the output outgrows the pipe
+    /// buffer — `wave status --json` for a few dozen packages already does.
     public func run(_ arguments: [String]) async throws -> WaveCommandResult {
         let executable = self.executable
         return try await Task.detached(priority: .userInitiated) {
@@ -161,17 +161,27 @@ public struct WaveCLI: Sendable {
                 throw WaveCLIError.launchFailed(error.localizedDescription)
             }
 
+            async let stdoutData = Self.drain(stdoutPipe.fileHandleForReading)
+            async let stderrData = Self.drain(stderrPipe.fileHandleForReading)
+            let (out, err) = await (stdoutData, stderrData)
+
             process.waitUntilExit()
 
-            let stdoutData = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
-            let stderrData = stderrPipe.fileHandleForReading.readDataToEndOfFile()
-
             return WaveCommandResult(
-                stdout: String(decoding: stdoutData, as: UTF8.self),
-                stderr: String(decoding: stderrData, as: UTF8.self),
+                stdout: String(decoding: out, as: UTF8.self),
+                stderr: String(decoding: err, as: UTF8.self),
                 exitCode: process.terminationStatus,
             )
         }.value
+    }
+
+    /// `readDataToEndOfFile` blocks, so it runs off the cooperative pool.
+    private static func drain(_ handle: FileHandle) async -> Data {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(returning: (try? handle.readToEnd()) ?? Data())
+            }
+        }
     }
 
     private func decode<T: Decodable>(_ type: T.Type, from result: WaveCommandResult) throws -> T {

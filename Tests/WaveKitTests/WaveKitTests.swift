@@ -109,6 +109,24 @@ struct WaveCLIProcessTests {
         #expect(packages.first?.newest == "1.8.2")
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func readsOutputLargerThanThePipeBuffer() async throws {
+        // A `--json` payload past the pipe buffer used to deadlock: stdout was
+        // only read after the child exited, so the child blocked writing.
+        let script = try makeExecutable("""
+        #!/bin/sh
+        i=0
+        while [ $i -lt 4000 ]; do
+          printf '%s' '01234567890123456789012345678901234567890123456789'
+          i=$((i + 1))
+        done
+        printf 'END'
+        """)
+        let result = try await WaveCLI(executable: script).run([])
+        #expect(result.stdout.count == 4000 * 50 + 3)
+        #expect(result.stdout.hasSuffix("END"))
+    }
+
     @Test
     func surfacesNonZeroExitAsError() async throws {
         let script = try makeExecutable("""
