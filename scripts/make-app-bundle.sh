@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # make-app-bundle.sh
-# Assembles WaveUI.app in a temporary directory (or the path given) so the app
+# Assembles Summerwave.app in a temporary directory (or the path given) so the app
 # can be launched with `open` — a bare SwiftPM binary has no Info.plist, which
 # means no Dock icon, no bundle id and no LSEnvironment.
 #
@@ -51,7 +51,7 @@ fi
 swift build --package-path "$REPO_DIR" -c "$CONFIG" >/dev/null
 BIN="$(swift build --package-path "$REPO_DIR" -c "$CONFIG" --show-bin-path)/WaveUI"
 
-APP="$OUT_DIR/WaveUI.app"
+APP="$OUT_DIR/Summerwave.app"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/waveui-icon.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -68,7 +68,7 @@ iconutil -c icns "$ICONSET" -o "$WORK/AppIcon.icns"
 # ---- bundle ----
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/WaveUI"
+cp "$BIN" "$APP/Contents/MacOS/Summerwave"
 cp "$WORK/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 # SwiftPM's `Bundle.module` accessor looks in Contents/Resources for the
@@ -93,10 +93,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>WaveUI</string>
-  <key>CFBundleDisplayName</key><string>WaveUI</string>
+  <key>CFBundleName</key><string>Summerwave</string>
+  <key>CFBundleDisplayName</key><string>Summerwave</string>
   <key>CFBundleIdentifier</key><string>org.summerwave.WaveUI</string>
-  <key>CFBundleExecutable</key><string>WaveUI</string>
+  <key>CFBundleExecutable</key><string>Summerwave</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>

@@ -28,6 +28,14 @@ swift run WaveUI
 
 Or open `Package.swift` in Xcode and run the `WaveUI` scheme.
 
+To build a double-clickable app — `scripts/make-app-bundle.sh` assembles
+`Summerwave.app` (bundle id `org.summerwave.WaveUI`, so the SwiftPM target name
+and the app name differ on purpose):
+
+```sh
+swift build && scripts/make-app-bundle.sh   # → .build/app/Summerwave.app
+```
+
 The app looks for the CLI at `/opt/macwave/lib/wave` (there is no `bin/wave`;
 `wave shellenv` puts both `bin` and `lib` on PATH). Override it with:
 
