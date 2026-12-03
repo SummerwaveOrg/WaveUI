@@ -150,3 +150,53 @@ struct LocalizerTests {
         #expect(reloaded.language == .chineseSimplified)
     }
 }
+
+// MARK: - Install reason wording
+
+@MainActor
+struct InstallReasonTextTests {
+    private func package(
+        requested: Bool,
+        user: String?,
+    ) -> InstalledDetail {
+        let json = """
+        {"name":"jq","version":"1.8.2","versions":["1.8.2"],"kind":"pkg",
+         "requested":\(requested),"installed_at":null,"arch":"arm64","tree":false,
+         "linked":true,"linked_version":"1.8.2","commands":[],"deps":[],
+         "path":"/opt/macwave/Shore/jq/1.8.2","size_bytes":1,"file":"","sha256":"",
+         "source":"","installed_by":null,
+         "installed_by_user":\(user.map { "\"\($0)\"" } ?? "null")}
+        """
+        return try! JSONDecoder().decode(InstalledDetail.self, from: Data(json.utf8))
+    }
+
+    @Test
+    func namesTheUserAndMarksYourself() {
+        let chinese = Localizer(language: .chineseSimplified)
+        #expect(InstallReasonText.describe(package(requested: true, user: "zhangsan"),
+                                          currentUser: "zhangsan", chinese)
+            == "用户zhangsan(你)安装")
+        #expect(InstallReasonText.describe(package(requested: true, user: "lisi"),
+                                          currentUser: "zhangsan", chinese)
+            == "用户lisi安装")
+
+        let english = Localizer(language: .english)
+        #expect(InstallReasonText.describe(package(requested: true, user: "zhangsan"),
+                                          currentUser: "zhangsan", english)
+            == "Installed by user zhangsan (you)")
+        #expect(InstallReasonText.describe(package(requested: true, user: "lisi"),
+                                          currentUser: "zhangsan", english)
+            == "Installed by user lisi")
+    }
+
+    @Test
+    func unknownUserAndDependencies() {
+        let chinese = Localizer(language: .chineseSimplified)
+        #expect(InstallReasonText.describe(package(requested: true, user: nil),
+                                          currentUser: "zhangsan", chinese)
+            == "用户未知安装")
+        #expect(InstallReasonText.describe(package(requested: false, user: "zhangsan"),
+                                          currentUser: "zhangsan", chinese)
+            == "作为依赖被带入")
+    }
+}

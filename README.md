@@ -59,6 +59,9 @@ those live in the CLI, and the GUI only consumes the JSON added on the
 - **Detail** — details grid (installed, latest, installed on, reason, size,
   arch, path, commands, source), dependencies, "required by" (derived from
   every receipt's `deps`), and the `wave uninstall …` command with Copy.
+  The reason names the installing user (`用户lisi安装`, or
+  `用户zhangsan(你)安装` for the current user) because the tree is shared by
+  every admin on the machine.
 - **Discover** — the whole index, searchable.
 - **Doctor** — `wave doctor --raw` findings, colour-coded by severity.
 - **Configuration** — `wave basedir` and `wave mirror` (passwords masked by the CLI).

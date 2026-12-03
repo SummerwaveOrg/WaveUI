@@ -90,8 +90,7 @@ struct PackageDetailView: View {
                     if let date = installed.installedDate {
                         row(l(.installedOn), date.formatted(date: .abbreviated, time: .shortened))
                     }
-                    row(l(.installReason),
-                        installed.requested ? l(.reasonRequested) : l(.reasonDependency))
+                    row(l(.installReason), InstallReasonText.describe(installed, l))
                     row(l(.size), ByteCountFormatter.string(
                         fromByteCount: Int64(installed.sizeBytes), countStyle: .file))
                     if let arch = installed.arch {

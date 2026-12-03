@@ -115,7 +115,9 @@ enum L: CaseIterable {
     case kindDependency
     case installedOn
     case installReason
-    case reasonRequested
+    case reasonRequestedByYou
+    case reasonRequestedByOther
+    case reasonRequestedUnknown
     case reasonDependency
     case size
     case pathLabel
@@ -259,7 +261,9 @@ final class Localizer {
             .kindDependency: "DEPENDENCY",
             .installedOn: "Installed on",
             .installReason: "Reason",
-            .reasonRequested: "Installed by you",
+            .reasonRequestedByYou: "Installed by user %@ (you)",
+            .reasonRequestedByOther: "Installed by user %@",
+            .reasonRequestedUnknown: "Installed by an unknown user",
             .reasonDependency: "Brought in as a dependency",
             .size: "Size",
             .pathLabel: "Path",
@@ -361,7 +365,9 @@ final class Localizer {
             .kindDependency: "依赖",
             .installedOn: "安装日期",
             .installReason: "安装原因",
-            .reasonRequested: "你显式安装的",
+            .reasonRequestedByYou: "用户%@(你)安装",
+            .reasonRequestedByOther: "用户%@安装",
+            .reasonRequestedUnknown: "用户未知安装",
             .reasonDependency: "作为依赖被带入",
             .size: "大小",
             .pathLabel: "路径",

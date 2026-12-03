@@ -60,6 +60,9 @@ public struct InstalledDetail: Decodable, Identifiable, Hashable, Sendable {
     public let sha256: String
     public let source: String
     public let installedBy: String?
+    /// Which user wrote the receipt. Multi-user trees are expected: /opt/macwave
+    /// is group-writable by admins, so different people can install packages.
+    public let installedByUser: String?
 
     enum CodingKeys: String, CodingKey {
         case name, version, versions, kind, requested, arch, tree, linked
@@ -68,6 +71,7 @@ public struct InstalledDetail: Decodable, Identifiable, Hashable, Sendable {
         case linkedVersion = "linked_version"
         case sizeBytes = "size_bytes"
         case installedBy = "installed_by"
+        case installedByUser = "installed_by_user"
     }
 
     /// The unversioned link points somewhere other than the newest version.
