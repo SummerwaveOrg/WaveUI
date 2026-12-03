@@ -42,7 +42,54 @@ struct InstallSheet: View {
     }
 
     private var canStart: Bool {
-        !runner.isRunning && !arguments.isEmptyPackageList
+        guard !runner.isRunning, !arguments.isEmptyPackageList else { return false }
+        return upgradingAll || PackageNameRules.isValid(packageName)
+    }
+
+    private var packageNameProblems: [PackageNameRules.Problem] {
+        upgradingAll ? [] : PackageNameRules.problems(in: packageName)
+    }
+
+    /// Why the name is refused, or nil while it is acceptable.
+    private var packageNameHint: String? {
+        if !packageNameProblems.isEmpty {
+            return l(.packageNameInvalidChars)
+        }
+        if !upgradingAll, PackageNameRules.startsWithDash(packageName) {
+            return l(.packageNameDash)
+        }
+        return nil
+    }
+
+    /// The typed name with every character the rules refuse marked in red, so it
+    /// is clear *which* character is the problem.
+    private var highlightedPackageName: AttributedString {
+        var text = AttributedString()
+        let offending = Set(packageNameProblems.map(\.position))
+        let leadingDash = !upgradingAll && PackageNameRules.startsWithDash(packageName)
+        var atSegmentStart = true
+
+        for (position, character) in packageName.enumerated() {
+            var piece = AttributedString(String(character))
+            if offending.contains(position) || (leadingDash && atSegmentStart && character == "-") {
+                piece.foregroundColor = .red
+                piece.backgroundColor = Color.red.opacity(0.18)
+            }
+            text += piece
+            atSegmentStart = character == ","
+        }
+        return text
+    }
+
+    /// The command as it will run, with a refused name marked in red.
+    private var previewText: AttributedString {
+        var text = AttributedString(arguments.preview)
+        let name = upgradingAll ? "" : packageName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, !PackageNameRules.isValid(name),
+              let range = text.range(of: name)
+        else { return text }
+        text[range].foregroundColor = .red
+        return text
     }
 
     /// Warnings for whatever is currently typed, so the red hint appears while
@@ -123,26 +170,42 @@ struct InstallSheet: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                // Batch upgrades take no name, so the field shows the flag
-                // that replaces one (`-a` is `--all`, per `wave upgrade -h`).
-                TextField(l(.packageNamePrompt), text: Binding(
-                    get: { upgradingAll ? "-a" : packageName },
-                    set: { packageName = $0 },
-                ))
-                .textFieldStyle(.roundedBorder)
-                .font(.body.monospaced())
-                .onSubmit { if canStart { start() } }
-                .disabled(upgradingAll)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 12) {
+                    // Batch upgrades take no name, so the field shows the flag
+                    // that replaces one (`-a` is `--all`, per `wave upgrade -h`).
+                    TextField(l(.packageNamePrompt), text: Binding(
+                        get: { upgradingAll ? "-a" : packageName },
+                        set: { packageName = $0 },
+                    ))
+                    .textFieldStyle(.roundedBorder)
+                    .font(.body.monospaced())
+                    .onSubmit { if canStart { start() } }
+                    .disabled(upgradingAll)
 
-                Picker("", selection: $operation) {
-                    Text(l(.operationInstall)).tag(WaveCLI.Operation.install)
-                    Text(l(.operationUpgrade)).tag(WaveCLI.Operation.upgrade)
-                    Text(l(.operationReinstall)).tag(WaveCLI.Operation.reinstall)
+                    Picker("", selection: $operation) {
+                        Text(l(.operationInstall)).tag(WaveCLI.Operation.install)
+                        Text(l(.operationUpgrade)).tag(WaveCLI.Operation.upgrade)
+                        Text(l(.operationReinstall)).tag(WaveCLI.Operation.reinstall)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 240)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 240)
+
+                if let hint = packageNameHint {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.red)
+                        Text(highlightedPackageName)
+                            .font(.callout.monospaced())
+                        Text(hint)
+                            .font(.caption)
+                            .foregroundStyle(Color.waveSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
 
             GroupBox {
@@ -190,7 +253,7 @@ struct InstallSheet: View {
             }
 
             GroupBox {
-                Text(arguments.preview)
+                Text(previewText)
                     .font(.callout.monospaced())
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)

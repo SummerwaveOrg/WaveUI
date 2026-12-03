@@ -78,6 +78,8 @@ enum L: CaseIterable {
     case installTitle
     case installSubtitle
     case packageNamePrompt
+    case packageNameInvalidChars
+    case packageNameDash
     case operationInstall
     case operationUpgrade
     case operationReinstall
@@ -256,6 +258,8 @@ final class Localizer {
             .installTitle: "Install a package",
             .installSubtitle: "Runs wave with --json-progress and shows every event.",
             .packageNamePrompt: "Package name (e.g. jq, ffmpeg@6.1)",
+            .packageNameInvalidChars: "Only letters, digits, - _ . @ , — no spaces or shell characters.",
+            .packageNameDash: "A name cannot start with -.",
             .operationInstall: "Install",
             .operationUpgrade: "Upgrade",
             .operationReinstall: "Reinstall",
@@ -393,6 +397,8 @@ final class Localizer {
             .installTitle: "安装软件包",
             .installSubtitle: "以 --json-progress 运行 wave，并显示每一个事件。",
             .packageNamePrompt: "软件包名（例如 jq、ffmpeg@6.1）",
+            .packageNameInvalidChars: "只允许字母、数字和 - _ . @ ,，不能有空格或 Shell 特殊字符。",
+            .packageNameDash: "包名不能以 - 开头。",
             .operationInstall: "安装",
             .operationUpgrade: "升级",
             .operationReinstall: "重装",

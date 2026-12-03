@@ -598,3 +598,41 @@ struct OperationArgumentsYesAndAllTests {
         #expect(!arguments.isEmptyPackageList)
     }
 }
+
+// MARK: - Package names
+
+struct PackageNameRulesTests {
+    @Test
+    func acceptsOrdinaryNames() {
+        for name in ["jq", "python3", "ca-certificates", "lib_x.y", "ffmpeg@6.1", "jq,yq"] {
+            #expect(PackageNameRules.isValid(name), "\(name) should be accepted")
+        }
+    }
+
+    @Test
+    func refusesShellCharactersAndSpaces() {
+        for name in ["jq yq", "jq;rm -rf /", "jq|tee", "a&b", "$HOME", "`id`", "jq\n", "软件包"] {
+            #expect(!PackageNameRules.isValid(name), "\(name) should be refused")
+        }
+    }
+
+    @Test
+    func refusesALeadingDashAndEmptyEntries() {
+        #expect(!PackageNameRules.isValid("-jq"))
+        #expect(!PackageNameRules.isValid("jq,,yq"))
+        #expect(PackageNameRules.startsWithDash("-jq"))
+        #expect(!PackageNameRules.startsWithDash("jq"))
+    }
+
+    @Test
+    func reportsTheOffendingCharactersInPlace() {
+        let problems = PackageNameRules.problems(in: "jq ;y")
+        #expect(problems.map(\.character) == [" ", ";"])
+        #expect(problems.map(\.position) == [2, 3])
+    }
+
+    @Test
+    func trimsSurroundingWhitespaceBeforeJudging() {
+        #expect(PackageNameRules.isValid("  jq  "))
+    }
+}
