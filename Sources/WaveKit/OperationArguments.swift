@@ -73,10 +73,12 @@ public struct OperationArguments: Sendable, Equatable {
         appendValue("--max-time", maxTime, into: &arguments)
         appendValue("--content-time", contentTime, into: &arguments)
         appendValue("--connect-timeout", connectTimeout, into: &arguments)
-        arguments += ShellWords.split(extraArguments)
         if assumeYes {
             arguments.append("--yes")
         }
+        // Last, so a trailing `--` keeps its meaning: everything the user typed
+        // stays after it and nothing of ours lands on the far side.
+        arguments += ShellWords.split(extraArguments)
         return arguments
     }
 

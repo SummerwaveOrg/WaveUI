@@ -282,8 +282,8 @@ struct OperationArgumentsTests {
             "--max-time", "1min",
             "--content-time", "2min",
             "--connect-timeout", "10s",
-            "--proxy", "http://127.0.0.1:8080",
             "--yes",
+            "--proxy", "http://127.0.0.1:8080",
         ])
         #expect(arguments.preview.hasPrefix("wave install jq yq --continue"))
     }
@@ -312,8 +312,19 @@ struct OperationArgumentsTests {
             extraArguments: #"--proxy "http://127.0.0.1:8080" --limit-rate '1M'"#,
         )
         #expect(arguments.argumentList() == [
-            "install", "jq", "--proxy", "http://127.0.0.1:8080", "--limit-rate", "1M", "--yes",
+            "install", "jq", "--yes", "--proxy", "http://127.0.0.1:8080", "--limit-rate", "1M",
         ])
+    }
+
+    @Test
+    func extraArgumentsComeLastSoTheTerminatorStillWorks() {
+        let arguments = OperationArguments(
+            operation: .upgrade,
+            extraArguments: "-- --not-a-flag",
+            upgradeAll: true,
+        )
+        // A trailing `--` means "no more options": nothing of ours may follow it.
+        #expect(arguments.argumentList() == ["upgrade", "--all", "--yes", "--", "--not-a-flag"])
     }
 }
 
