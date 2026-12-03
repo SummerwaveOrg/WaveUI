@@ -392,21 +392,17 @@ struct InstallSheet: View {
     /// The failure plus the whole event log, so a report can be pasted into a
     /// bug report without transcribing the sheet.
     private func copyReport() {
-        var lines = [
-            "WaveUI \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")",
-            "Summerwave \(model.cliInfo?.version ?? "?") (\(model.cliInfo.map { "\($0.protocolNumber)" } ?? "?"))",
-        ]
-        if let code = runner.failureCode {
-            lines.append("error code: \(code)")
-        }
-        lines.append("")
-        lines.append(contentsOf: runner.log.map(\.text))
-        if let failure = runner.failure, !runner.log.contains(where: { $0.text.contains(failure) }) {
-            lines.append("failure: \(failure)")
-        }
+        let report = OperationReport(
+            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
+            cliVersion: model.cliInfo?.version,
+            cliProtocol: model.cliInfo?.protocolNumber,
+            errorCode: runner.failureCode,
+            log: runner.log.map(\.text),
+            failure: runner.failure,
+        )
 
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+        NSPasteboard.general.setString(report.text, forType: .string)
         copiedReport = true
         Task {
             try? await Task.sleep(for: .seconds(2))
