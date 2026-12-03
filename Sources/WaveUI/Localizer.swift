@@ -152,6 +152,7 @@ enum L: CaseIterable {
     case indexPath
     case indexAge
     case indexPackages
+    case indexState
     case indexFresh
     case indexStale
     case refreshIndex
@@ -328,7 +329,8 @@ final class Localizer {
             .indexPath: "Path",
             .indexAge: "Age",
             .indexPackages: "Packages",
-            .indexFresh: "fresh",
+            .indexState: "State",
+            .indexFresh: "up to date",
             .indexStale: "stale",
             .refreshIndex: "Refresh index",
             .errNetwork: "Network problem. Check the connection or proxy, then retry.",
@@ -462,7 +464,8 @@ final class Localizer {
             .indexPath: "路径",
             .indexAge: "已存在时长",
             .indexPackages: "包数",
-            .indexFresh: "新鲜",
+            .indexState: "状态",
+            .indexFresh: "最新",
             .indexStale: "已过期",
             .refreshIndex: "刷新索引",
             .errNetwork: "网络问题：检查连接或代理后重试。",

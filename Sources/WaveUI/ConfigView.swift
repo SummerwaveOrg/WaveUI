@@ -97,7 +97,7 @@ struct ConfigView: View {
                             }
                         }
                         GridRow {
-                            Text(l(.indexTitle)).foregroundStyle(.secondary)
+                            Text(l(.indexState)).foregroundStyle(.secondary)
                             Text(index.fresh == true ? l(.indexFresh) : l(.indexStale))
                                 .font(.caption)
                                 .foregroundStyle(index.fresh == true ? .green : .orange)

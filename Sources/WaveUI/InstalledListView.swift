@@ -12,6 +12,8 @@ struct InstalledListView: View {
     @State private var filter: Filter = .all
     @State private var hideDependencies = false
     @FocusState private var searchFocused: Bool
+    /// Shared geometry for the sliding selection pill.
+    @Namespace private var filterPill
 
     enum Filter: String, CaseIterable, Identifiable {
         case all, packages, dependencies
@@ -62,15 +64,20 @@ struct InstalledListView: View {
 
     /// Inline above the list, not in the window toolbar: the toolbar belongs to
     /// the whole window, and this field only filters this column.
+    ///
+    /// Liquid Glass (macOS 26) instead of a drawn background: the system
+    /// material picks up the window content behind it, and `.interactive()`
+    /// gives the field the standard hover/press response.
     private var searchBar: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
                 .font(.callout)
-            TextField(l(.filterInstalled), text: $search)
+            TextField("", text: $search)
                 .textFieldStyle(.plain)
                 .font(.callout)
                 .focused($searchFocused)
+                .accessibilityLabel(l(.filterInstalled))
             if !search.isEmpty {
                 Button {
                     search = ""
@@ -79,16 +86,12 @@ struct InstalledListView: View {
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)
-                .help(l(.cancel))
+                .accessibilityLabel(l(.cancel))
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
-        .overlay(
-            RoundedRectangle(cornerRadius: 7)
-                .strokeBorder(.quaternary, lineWidth: 1)
-        )
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .padding(.horizontal, 16)
         .padding(.top, 12)
     }
@@ -105,15 +108,43 @@ struct InstalledListView: View {
             }
 
             HStack(spacing: 14) {
-                Picker("", selection: $filter) {
+                // A hand-rolled segmented control rather than
+                // `Picker(.segmented)`: the system control draws its own
+                // background, which would sit as a second layer inside a glass
+                // capsule. Same Liquid Glass material as the search field.
+                HStack(spacing: 2) {
                     ForEach(Filter.allCases) { item in
-                        Text(item.title(l)).tag(item)
+                        Button {
+                            withAnimation(.smooth(duration: 0.28)) { filter = item }
+                        } label: {
+                            Text(item.title(l))
+                                .font(.callout.weight(filter == item ? .semibold : .regular))
+                                .foregroundStyle(filter == item ? Color.white : Color.secondary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 5)
+                                .background {
+                                    if filter == item {
+                                        // One pill, moved between buttons: the
+                                        // matched geometry makes the selection
+                                        // slide instead of blinking.
+                                        // Accent fill with white text: the
+                                        // system's selected-segment look.
+                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                            .fill(Color.accentColor)
+                                            .matchedGeometryEffect(id: "filter-pill", in: filterPill)
+                                    }
+                                }
+                                .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(filter == item ? [.isSelected] : [])
                     }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(minWidth: 220, idealWidth: 280, maxWidth: 320)
-                .layoutPriority(0)
+                .padding(3)
+                .glassEffect(.regular.interactive(),
+                             in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .fixedSize()
+                .animation(.smooth(duration: 0.28), value: filter)
 
                 // The label is a separate Text on purpose: `Toggle(text, isOn:)`
                 // with `.switch` lets the label collapse to zero width when the
@@ -168,8 +199,7 @@ private struct InstalledRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "shippingbox.fill")
-                .foregroundStyle(.orange)
+            PackageKindIcon(isDependency: package.kind == .dependency)
                 .padding(.top, 2)
 
             VStack(alignment: .leading, spacing: 3) {

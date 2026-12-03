@@ -10,6 +10,25 @@ struct ContentView: View {
     @State private var installTarget = ""
 
     var body: some View {
+        // The status bar is a row of the window, not a `safeAreaInset` overlay:
+        // as an overlay it covered the bottom of the sidebar, hiding the
+        // language picker that lives there.
+        VStack(spacing: 0) {
+            splitView
+            Divider()
+            StatusBar()
+        }
+        .task {
+            await model.refresh(force: false)
+        }
+        .alert(l(.waveError), isPresented: errorIsPresented) {
+            Button(l(.ok)) { model.errorMessage = nil }
+        } message: {
+            Text(model.errorMessage ?? "")
+        }
+    }
+
+    private var splitView: some View {
         NavigationSplitView {
             VStack(spacing: 0) {
                 List(SidebarItem.allCases, selection: $section) { item in
@@ -90,17 +109,6 @@ struct ContentView: View {
         .sheet(isPresented: $showingInstall) {
             InstallSheet(packageName: installTarget)
                 .environment(model)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            StatusBar()
-        }
-        .task {
-            await model.refresh(force: false)
-        }
-        .alert(l(.waveError), isPresented: errorIsPresented) {
-            Button(l(.ok)) { model.errorMessage = nil }
-        } message: {
-            Text(model.errorMessage ?? "")
         }
     }
 

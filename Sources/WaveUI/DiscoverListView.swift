@@ -20,8 +20,7 @@ struct DiscoverListView: View {
     var body: some View {
         List(filtered, id: \.name, selection: selection) { package in
             HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "magnifyingglass.circle.fill")
-                    .foregroundStyle(.blue)
+                PackageKindIcon(isDependency: package.kind == .dependency)
                     .padding(.top, 2)
 
                 VStack(alignment: .leading, spacing: 3) {
