@@ -82,6 +82,25 @@ struct InstallSheet: View {
         }
         .frame(width: 560)
         .interactiveDismissDisabled(runner.isRunning || !pendingWarnings.isEmpty)
+        .commandKeyShortcuts(onConfirm: confirm, onCancel: cancel)
+    }
+
+    /// `⌘↩`: start, unless something already runs or the dangerous-argument
+    /// dialog is asking.
+    private func confirm() {
+        guard !runner.isRunning, pendingWarnings.isEmpty, canStart else { return }
+        start()
+    }
+
+    /// `⌘.`: stop a run, or close the sheet. The dialog owns the keys while it
+    /// is up.
+    private func cancel() {
+        guard pendingWarnings.isEmpty else { return }
+        if runner.isRunning {
+            runner.cancel()
+        } else {
+            dismiss()
+        }
     }
 
     // MARK: - Header
@@ -105,11 +124,16 @@ struct InstallSheet: View {
     private var form: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                TextField(l(.packageNamePrompt), text: $packageName)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.body.monospaced())
-                    .onSubmit { if canStart { start() } }
-                    .disabled(upgradingAll)
+                // Batch upgrades take no name, so the field shows the flag
+                // that replaces one (`-a` is `--all`, per `wave upgrade -h`).
+                TextField(l(.packageNamePrompt), text: Binding(
+                    get: { upgradingAll ? "-a" : packageName },
+                    set: { packageName = $0 },
+                ))
+                .textFieldStyle(.roundedBorder)
+                .font(.body.monospaced())
+                .onSubmit { if canStart { start() } }
+                .disabled(upgradingAll)
 
                 Picker("", selection: $operation) {
                     Text(l(.operationInstall)).tag(WaveCLI.Operation.install)
@@ -253,13 +277,10 @@ struct InstallSheet: View {
                     packageName = ""
                 }
                 Button(l(.done)) { dismiss() }
-                    .keyboardShortcut(.defaultAction)
             } else {
                 Button(l(.cancel)) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
                 Button(l(.installAction)) { start() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canStart)
+                        .disabled(!canStart)
             }
         }
     }

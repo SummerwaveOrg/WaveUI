@@ -37,6 +37,7 @@ struct DangerousArgumentsDialog: View {
             .accessibilityAddTraits(.isModal)
         }
         .transition(.opacity)
+        .commandKeyShortcuts(onConfirm: onConfirm, onCancel: onCancel)
     }
 
     private var header: some View {
@@ -91,7 +92,6 @@ struct DangerousArgumentsDialog: View {
                     )
             }
             .buttonStyle(.plain)
-            .keyboardShortcut(.cancelAction)
 
             Spacer(minLength: 0)
 
