@@ -11,6 +11,7 @@ struct InstalledListView: View {
     @State private var search = ""
     @State private var filter: Filter = .all
     @State private var hideDependencies = false
+    @FocusState private var searchFocused: Bool
 
     enum Filter: String, CaseIterable, Identifiable {
         case all, packages, dependencies
@@ -44,12 +45,52 @@ struct InstalledListView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            searchBar
             header
             Divider()
             list
         }
         .navigationTitle(l(.sectionInstalled))
-        .searchable(text: $search, placement: .toolbar, prompt: l(.filterInstalled))
+        .background {
+            // ⌘F used to be provided by `.searchable`; keep the shortcut after
+            // moving the field into the column.
+            Button("") { searchFocused = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .opacity(0)
+        }
+    }
+
+    /// Inline above the list, not in the window toolbar: the toolbar belongs to
+    /// the whole window, and this field only filters this column.
+    private var searchBar: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .font(.callout)
+            TextField(l(.filterInstalled), text: $search)
+                .textFieldStyle(.plain)
+                .font(.callout)
+                .focused($searchFocused)
+            if !search.isEmpty {
+                Button {
+                    search = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .help(l(.cancel))
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
+        .overlay(
+            RoundedRectangle(cornerRadius: 7)
+                .strokeBorder(.quaternary, lineWidth: 1)
+        )
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
     }
 
     private var header: some View {
