@@ -604,35 +604,41 @@ struct OperationArgumentsYesAndAllTests {
 struct PackageNameRulesTests {
     @Test
     func acceptsOrdinaryNames() {
-        for name in ["jq", "python3", "ca-certificates", "lib_x.y", "ffmpeg@6.1", "jq,yq"] {
+        for name in ["jq", "python3", "ca-certificates", "lib_x.y", "ffmpeg@6.1", "jq+dev"] {
             #expect(PackageNameRules.isValid(name), "\(name) should be accepted")
         }
     }
 
     @Test
-    func refusesShellCharactersAndSpaces() {
-        for name in ["jq yq", "jq;rm -rf /", "jq|tee", "a&b", "$HOME", "`id`", "jq\n", "软件包"] {
+    func acceptsSeveralNamesSeparatedByCommasOrSpaces() {
+        // `wave install foo, bar` and `wave install foo bar` are both legal: the
+        // CLI splits the command line on whitespace and commas.
+        for list in ["jq, yq", "jq,yq", "jq yq", "  jq ,  yq  ", "jq,,yq"] {
+            #expect(PackageNameRules.isValid(list), "\(list) should be accepted")
+        }
+        #expect(PackageNameRules.entries(in: "jq, yq") == ["jq", "yq"])
+    }
+
+    @Test
+    func refusesShellCharacters() {
+        for name in ["jq;rm -rf /", "jq|tee", "a&b", "$HOME", "`id`", "foo/bar", "软件包"] {
             #expect(!PackageNameRules.isValid(name), "\(name) should be refused")
         }
     }
 
     @Test
-    func refusesALeadingDashAndEmptyEntries() {
+    func eachNameMustStartWithALetterOrDigit() {
         #expect(!PackageNameRules.isValid("-jq"))
-        #expect(!PackageNameRules.isValid("jq,,yq"))
-        #expect(PackageNameRules.startsWithDash("-jq"))
-        #expect(!PackageNameRules.startsWithDash("jq"))
+        #expect(!PackageNameRules.isValid(".hidden"))
+        #expect(!PackageNameRules.isValid("jq, -yq"))
+        #expect(PackageNameRules.startsBadly("-jq"))
+        #expect(!PackageNameRules.startsBadly("jq-"))
     }
 
     @Test
     func reportsTheOffendingCharactersInPlace() {
-        let problems = PackageNameRules.problems(in: "jq ;y")
-        #expect(problems.map(\.character) == [" ", ";"])
-        #expect(problems.map(\.position) == [2, 3])
-    }
-
-    @Test
-    func trimsSurroundingWhitespaceBeforeJudging() {
-        #expect(PackageNameRules.isValid("  jq  "))
+        let problems = PackageNameRules.problems(in: "jq;y")
+        #expect(problems.map(\.character) == [";"])
+        #expect(problems.map(\.position) == [2])
     }
 }

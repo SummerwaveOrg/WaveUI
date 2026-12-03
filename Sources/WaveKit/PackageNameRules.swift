@@ -1,15 +1,17 @@
 import Foundation
 
-/// What a package name may contain.
+/// What may go in the sheet's package field.
 ///
-/// The sheet hands what the user typed to `wave` as one argument, so a space
-/// would split into two packages, and `;`, `|`, `&`, `$` or a backtick reach the
-/// shell the CLI spawns. Those are refused instead of escaped: a name that needs
-/// escaping is a typo, and guessing what was meant is worse than saying so.
+/// `wave install foo, bar` and `wave install foo bar` are both legal: the CLI
+/// splits the command line on whitespace and commas before it checks each name,
+/// so this mirrors that instead of refusing spaces outright. What it does refuse
+/// is anything that would reach the shell as syntax — `;`, `|`, `&`, `$`, a
+/// backtick — because the GUI hands the field over as a single argument and a
+/// name needing escapes is a typo.
 public enum PackageNameRules {
-    /// Letters, digits, `-`, `_`, `.` — plus `@` before a version and `,`
-    /// between several names, both of which `wave install` accepts.
-    public static let allowedPunctuation = "-_.@,"
+    /// The CLI's own punctuation set (`config/configpaths.py`), plus `@` for a
+    /// version and the two separators.
+    public static let allowedPunctuation = "._+-@"
 
     public struct Problem: Equatable, Sendable {
         public let character: Character
@@ -18,36 +20,39 @@ public enum PackageNameRules {
         public let position: Int
     }
 
-    /// ASCII only: a package name is a file-system name the shell will see, so
-    /// letters outside ASCII are a typo (or an input-method accident).
     public static func isAllowed(_ character: Character) -> Bool {
+        if character == "," || character.isWhitespace { return true }
         guard character.isASCII else { return false }
-        return character.isLetter || character.isNumber || allowedPunctuation.contains(character)
+        return character.isLetter || character.isNumber
+            || allowedPunctuation.contains(character)
     }
 
-    public static func problems(in name: String) -> [Problem] {
-        name.enumerated().compactMap { position, character in
+    /// The names the field asks for, in the order they were typed.
+    public static func entries(in raw: String) -> [String] {
+        raw.split { $0 == "," || $0.isWhitespace }.map(String.init)
+    }
+
+    public static func problems(in raw: String) -> [Problem] {
+        raw.enumerated().compactMap { position, character in
             isAllowed(character) ? nil : Problem(character: character, position: position)
         }
     }
 
-    /// A name may not be empty, may not start with `-` (it would read as a flag)
-    /// and may not leave an empty entry between commas.
-    public static func isValid(_ raw: String) -> Bool {
-        let trimmed = raw.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, problems(in: trimmed).isEmpty else { return false }
-
-        let entries = trimmed.split(separator: ",", omittingEmptySubsequences: false)
-        return entries.allSatisfy { entry in
-            let name = entry.split(separator: "@", maxSplits: 1, omittingEmptySubsequences: false)[0]
-            return !name.isEmpty && !name.hasPrefix("-")
-        }
+    /// Names must start with a letter or digit: a leading `-` reads as a flag and
+    /// a leading `.` is a hidden file.
+    public static func startsBadly(_ entry: String) -> Bool {
+        guard let first = entry.first else { return false }
+        return !(first.isASCII && (first.isLetter || first.isNumber))
     }
 
-    /// Why `isValid` said no, for the hint under the field.
-    public static func startsWithDash(_ raw: String) -> Bool {
-        raw.trimmingCharacters(in: .whitespaces)
-            .split(separator: ",", omittingEmptySubsequences: false)
-            .contains { $0.hasPrefix("-") }
+    public static func isValid(_ raw: String) -> Bool {
+        let entries = entries(in: raw)
+        guard !entries.isEmpty, problems(in: raw).isEmpty else { return false }
+        return !entries.contains(where: startsBadly)
+    }
+
+    /// True when the field holds something the rules refuse, for the hint.
+    public static func hasProblem(_ raw: String) -> Bool {
+        !entries(in: raw).isEmpty && !isValid(raw)
     }
 }

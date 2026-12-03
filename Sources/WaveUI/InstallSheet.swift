@@ -55,7 +55,7 @@ struct InstallSheet: View {
         if !packageNameProblems.isEmpty {
             return l(.packageNameInvalidChars)
         }
-        if !upgradingAll, PackageNameRules.startsWithDash(packageName) {
+        if !upgradingAll, PackageNameRules.entries(in: packageName).contains(where: PackageNameRules.startsBadly) {
             return l(.packageNameDash)
         }
         return nil
@@ -66,17 +66,18 @@ struct InstallSheet: View {
     private var highlightedPackageName: AttributedString {
         var text = AttributedString()
         let offending = Set(packageNameProblems.map(\.position))
-        let leadingDash = !upgradingAll && PackageNameRules.startsWithDash(packageName)
-        var atSegmentStart = true
+        let badStart = !upgradingAll
+            && PackageNameRules.entries(in: packageName).contains(where: PackageNameRules.startsBadly)
+        var atEntryStart = true
 
         for (position, character) in packageName.enumerated() {
             var piece = AttributedString(String(character))
-            if offending.contains(position) || (leadingDash && atSegmentStart && character == "-") {
+            if offending.contains(position) || (badStart && atEntryStart && !character.isWhitespace) {
                 piece.foregroundColor = .red
                 piece.backgroundColor = Color.red.opacity(0.18)
             }
             text += piece
-            atSegmentStart = character == ","
+            atEntryStart = character == "," || character.isWhitespace
         }
         return text
     }
