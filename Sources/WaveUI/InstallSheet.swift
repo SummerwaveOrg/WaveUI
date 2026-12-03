@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import WaveKit
 
@@ -20,6 +21,7 @@ struct InstallSheet: View {
     @State private var extraArguments = ""
     @State private var runner = InstallRunner()
     @State private var pendingWarnings: [SafetyWarning] = []
+    @State private var copiedReport = false
 
     init(packageName: String = "", operation: WaveCLI.Operation = .install, upgradeAll: Bool = false) {
         _packageName = State(initialValue: packageName)
@@ -296,9 +298,20 @@ struct InstallSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             if let failure = runner.failure {
                 VStack(alignment: .leading, spacing: 4) {
-                    Label(failure, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
-                        .font(.callout)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Label(failure, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                            .font(.callout)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 8)
+                        Button(action: copyReport) {
+                            Label(copiedReport ? l(.copied) : l(.copyError),
+                                  systemImage: copiedReport ? "checkmark" : "doc.on.doc")
+                                .font(.caption)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
                     if let advice = ErrorAdvice.sentence(for: runner.failureCode, l) {
                         Text(advice)
                             .font(.caption)
@@ -331,7 +344,7 @@ struct InstallSheet: View {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(runner.log) { line in
                         Text(line.text)
-                            .font(.caption.monospaced())
+                            .font(.callout.monospaced())
                             .foregroundStyle(line.isError ? Color.red : Color.waveSecondary)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -339,7 +352,7 @@ struct InstallSheet: View {
                 }
                 .padding(6)
             }
-            .frame(height: 220)
+            .frame(height: 320)
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
         }
     }
@@ -373,6 +386,31 @@ struct InstallSheet: View {
                     start()
                 }
             }
+        }
+    }
+
+    /// The failure plus the whole event log, so a report can be pasted into a
+    /// bug report without transcribing the sheet.
+    private func copyReport() {
+        var lines = [
+            "WaveUI \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")",
+            "Summerwave \(model.cliInfo?.version ?? "?") (\(model.cliInfo.map { "\($0.protocolNumber)" } ?? "?"))",
+        ]
+        if let code = runner.failureCode {
+            lines.append("error code: \(code)")
+        }
+        lines.append("")
+        lines.append(contentsOf: runner.log.map(\.text))
+        if let failure = runner.failure, !runner.log.contains(where: { $0.text.contains(failure) }) {
+            lines.append("failure: \(failure)")
+        }
+
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+        copiedReport = true
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            copiedReport = false
         }
     }
 

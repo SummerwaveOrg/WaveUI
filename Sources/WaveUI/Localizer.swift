@@ -94,6 +94,7 @@ enum L: CaseIterable {
     case cancel
     case shortcutCancel
     case shortcutConfirm
+    case copyError
     case done
     case installAnother
     case installAction
@@ -274,6 +275,7 @@ final class Localizer {
             .cancel: "Cancel",
             .shortcutCancel: "Esc / ⌘.",
             .shortcutConfirm: "⌘ ↩",
+            .copyError: "Copy error",
             .done: "Done",
             .installAnother: "Install another",
             .installAction: "Install",
@@ -413,6 +415,7 @@ final class Localizer {
             .cancel: "取消",
             .shortcutCancel: "Esc 或 ⌘.",
             .shortcutConfirm: "⌘ ↩",
+            .copyError: "复制报错",
             .done: "完成",
             .installAnother: "再装一个",
             .installAction: "安装",
