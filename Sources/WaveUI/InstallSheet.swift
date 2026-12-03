@@ -81,8 +81,8 @@ struct InstallSheet: View {
         return text
     }
 
-    /// The command as it will run: the subcommand in blue, everything else in a
-    /// dark amber, and a refused package name in red.
+    /// The command as it will run: `wave` in grey, the subcommand in blue,
+    /// everything else in a dark amber, and a refused package name in red.
     private var previewText: AttributedString {
         let name = upgradingAll ? "" : packageName.trimmingCharacters(in: .whitespaces)
         let refused = !name.isEmpty && !PackageNameRules.isValid(name)
@@ -93,8 +93,10 @@ struct InstallSheet: View {
                 text += AttributedString(" ")
             }
             var piece = AttributedString(String(token))
-            if index == 1 {
-                // Only the subcommand: `wave` itself stays in the normal colour.
+            if index == 0 {
+                // The program name reads as a label, not as part of the command.
+                piece.foregroundColor = Color.waveSecondary
+            } else if index == 1 {
                 piece.foregroundColor = .blue
             } else if refused, token == Substring(name) {
                 piece.foregroundColor = .red
