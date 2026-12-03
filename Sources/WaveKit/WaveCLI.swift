@@ -125,3 +125,125 @@ public struct WaveCLI: Sendable {
         }
     }
 }
+
+// MARK: - Streaming (M2: --json-progress)
+
+extension WaveCLI {
+    /// Mutating operations the CLI can report as NDJSON.
+    public enum Operation: String, Sendable {
+        case install
+        case upgrade
+        case reinstall
+    }
+
+    /// Runs a mutating command with `--json-progress` and yields its events.
+    ///
+    /// The CLI enforces one mutating run at a time through its own tree lock, so
+    /// callers do not need an app-side queue; they should still disable the
+    /// button while a run is in flight.
+    ///
+    /// stdout must be pure NDJSON (human output is redirected to /dev/null by the
+    /// CLI), which is why every line that does not decode is skipped rather than
+    /// treated as a fatal error: a stray library warning must not abort an install.
+    public func operation(_ operation: Operation, packages: [String], extraFlags: [String] = [])
+        -> AsyncThrowingStream<WaveEvent, Error>
+    {
+        let arguments = [operation.rawValue] + packages + extraFlags + ["--json-progress"]
+        return stream(arguments)
+    }
+
+    public func stream(_ arguments: [String]) -> AsyncThrowingStream<WaveEvent, Error> {
+        let executable = self.executable
+        return AsyncThrowingStream { continuation in
+            let process = Process()
+            process.executableURL = executable
+            process.arguments = arguments
+
+            let stdoutPipe = Pipe()
+            let stderrPipe = Pipe()
+            process.standardOutput = stdoutPipe
+            process.standardError = stderrPipe
+
+            do {
+                try process.run()
+            } catch {
+                continuation.finish(throwing: WaveCLIError.launchFailed(error.localizedDescription))
+                return
+            }
+
+            // stderr is drained concurrently: a chatty traceback would otherwise
+            // fill the pipe buffer and deadlock the child.
+            let stderrBox = StderrBox()
+            let stderrReader = Task.detached {
+                let data = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+                stderrBox.set(String(decoding: data, as: UTF8.self))
+            }
+
+            let reader = Task.detached {
+                var buffer = Data()
+                var sawErrorEvent = false
+
+                func emit(line: String) {
+                    let trimmed = line.trimmingCharacters(in: .whitespaces)
+                    guard !trimmed.isEmpty else { return }
+                    guard let event = try? JSONDecoder().decode(WaveEvent.self, from: Data(trimmed.utf8))
+                    else { return }
+                    if case .error = event { sawErrorEvent = true }
+                    continuation.yield(event)
+                }
+
+                while true {
+                    let chunk = stdoutPipe.fileHandleForReading.availableData
+                    if chunk.isEmpty { break }
+                    buffer.append(chunk)
+                    while let newline = buffer.firstIndex(of: 0x0A) {
+                        let lineData = buffer[buffer.startIndex..<newline]
+                        buffer.removeSubrange(buffer.startIndex...newline)
+                        emit(line: String(decoding: lineData, as: UTF8.self))
+                    }
+                }
+                // A last line without a trailing newline is still a valid event.
+                emit(line: String(decoding: buffer, as: UTF8.self))
+
+                process.waitUntilExit()
+                await stderrReader.value
+                let message = stderrBox.value.trimmingCharacters(in: .whitespacesAndNewlines)
+
+                if process.terminationStatus != 0 && !sawErrorEvent {
+                    continuation.finish(throwing: WaveCLIError.commandFailed(
+                        exitCode: process.terminationStatus,
+                        message: message.isEmpty
+                            ? "`wave \(arguments.joined(separator: " "))` exited with status \(process.terminationStatus)."
+                            : message,
+                    ))
+                } else {
+                    continuation.finish()
+                }
+            }
+
+            continuation.onTermination = { _ in
+                if process.isRunning { process.terminate() }
+                reader.cancel()
+                stderrReader.cancel()
+            }
+        }
+    }
+}
+
+/// Small mutable box so two detached tasks can hand the stderr text over.
+private final class StderrBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var text = ""
+
+    func set(_ value: String) {
+        lock.lock()
+        text = value
+        lock.unlock()
+    }
+
+    var value: String {
+        lock.lock()
+        defer { lock.unlock() }
+        return text
+    }
+}

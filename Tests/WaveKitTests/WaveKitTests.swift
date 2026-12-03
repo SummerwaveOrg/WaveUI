@@ -122,3 +122,142 @@ struct WaveCLIProcessTests {
         }
     }
 }
+
+// MARK: - Streaming (--json-progress)
+
+struct WaveEventStreamTests {
+    private func makeExecutable(_ body: String) throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let script = directory.appendingPathComponent("wave")
+        try body.write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        return script
+    }
+
+    @Test
+    func streamsEventsInOrder() async throws {
+        let script = try makeExecutable("""
+        #!/bin/sh
+        printf '%s\\n' '{"event":"plan","steps":["download","verify and install"]}'
+        printf '%s\\n' '{"event":"step","name":"download","status":"start"}'
+        printf '%s\\n' '{"event":"progress","step":"download","done":50,"total":100,"percent":50}'
+        printf '%s\\n' '{"event":"done","package":"jq","version":"1.8.2","bin":"jq","linked":true}'
+        exit 0
+        """)
+        var events: [WaveEvent] = []
+        for try await event in WaveCLI(executable: script).operation(.install, packages: ["jq"]) {
+            events.append(event)
+        }
+
+        #expect(events.count == 4)
+        #expect(events.first == .plan(steps: ["download", "verify and install"]))
+        #expect(events[1] == .step(name: "download", status: "start"))
+        #expect(events[2] == .progress(step: "download", done: 50, total: 100, percent: 50))
+        #expect(events.last == .done(package: "jq", version: "1.8.2", bin: "jq", linked: true))
+    }
+
+    @Test
+    func forwardsTheJSONProgressFlag() async throws {
+        // The fake echoes its argv as an event, so the assertion also pins the
+        // flag being appended (the CLI would reject a mutating run without it).
+        let script = try makeExecutable("""
+        #!/bin/sh
+        for arg in "$@"; do
+          case "$arg" in
+            --json-progress) printf '%s\\n' '{"event":"done","package":"flag","version":"seen"}' ;;
+          esac
+        done
+        exit 0
+        """)
+        var sawDone = false
+        for try await event in WaveCLI(executable: script).operation(.upgrade, packages: ["jq"]) {
+            if case .done = event { sawDone = true }
+        }
+        #expect(sawDone)
+    }
+
+    @Test
+    func emitsErrorEventBeforeNonZeroExit() async throws {
+        let script = try makeExecutable("""
+        #!/bin/sh
+        printf '%s\\n' '{"event":"error","message":"payload not found","hint":["retry later"]}'
+        exit 1
+        """)
+        var error: WaveEvent?
+        for try await event in WaveCLI(executable: script).stream(["install", "jq", "--json-progress"]) {
+            if case .error = event { error = event }
+        }
+        #expect(error == .error(message: "payload not found", hint: ["retry later"]))
+    }
+
+    @Test
+    func throwsWhenNoErrorEventExplainsTheFailure() async throws {
+        let script = try makeExecutable("""
+        #!/bin/sh
+        echo 'boom' >&2
+        exit 3
+        """)
+        await #expect(throws: WaveCLIError.self) {
+            for try await _ in WaveCLI(executable: script).stream(["install", "jq", "--json-progress"]) {}
+        }
+    }
+
+    @Test
+    func skipsLinesThatAreNotEvents() async throws {
+        let script = try makeExecutable("""
+        #!/bin/sh
+        echo 'a stray warning on stdout'
+        printf '%s\\n' '{"event":"done","package":"jq","version":"1.0"}'
+        printf '%s' '{"event":"package","name":"jq","status":"ok"}'
+        exit 0
+        """)
+        var events: [WaveEvent] = []
+        for try await event in WaveCLI(executable: script).stream(["install", "jq", "--json-progress"]) {
+            events.append(event)
+        }
+        #expect(events.count == 2)
+        // The last event has no trailing newline and must still be read.
+        #expect(events.last == .package(name: "jq", status: "ok"))
+    }
+}
+
+// MARK: - Status / summary events
+
+struct WaveEventVariantsTests {
+    private func decode(_ line: String) throws -> WaveEvent {
+        try JSONDecoder().decode(WaveEvent.self, from: Data(line.utf8))
+    }
+
+    @Test
+    func decodesUpgradeStatus() throws {
+        let event = try decode(
+            #"{"event":"status","package":"jq","version":"1.8.2","state":"upgrading","from_version":"1.7.1"}"#,
+        )
+        #expect(event == .status(package: "jq", version: "1.8.2", state: "upgrading", fromVersion: "1.7.1"))
+    }
+
+    @Test
+    func decodesUpToDateStatusWithoutFromVersion() throws {
+        let event = try decode(
+            #"{"event":"status","package":"jq","version":"1.8.2","state":"up-to-date"}"#,
+        )
+        #expect(event == .status(package: "jq", version: "1.8.2", state: "up-to-date", fromVersion: nil))
+    }
+
+    @Test
+    func decodesSummary() throws {
+        let event = try decode(
+            #"{"event":"summary","upgraded":["jq"],"unchanged":["yq"],"failed":["ffmpeg"]}"#,
+        )
+        #expect(event == .summary(upgraded: ["jq"], unchanged: ["yq"], failed: ["ffmpeg"]))
+    }
+
+    @Test
+    func unknownEventTypeIsNotAnError() throws {
+        // A newer CLI must not break an older app: unknown types decode to `.unknown`.
+        let event = try decode(#"{"event":"someday-new-event","payload":1}"#)
+        #expect(event == .unknown(type: "someday-new-event"))
+    }
+}
