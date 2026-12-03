@@ -81,14 +81,28 @@ struct InstallSheet: View {
         return text
     }
 
-    /// The command as it will run, with a refused name marked in red.
+    /// The command as it will run: `wave` and the subcommand in blue, everything
+    /// else in a dark amber, and a refused package name in red.
     private var previewText: AttributedString {
-        var text = AttributedString(arguments.preview)
         let name = upgradingAll ? "" : packageName.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty, !PackageNameRules.isValid(name),
-              let range = text.range(of: name)
-        else { return text }
-        text[range].foregroundColor = .red
+        let refused = !name.isEmpty && !PackageNameRules.isValid(name)
+
+        var text = AttributedString()
+        for (index, token) in arguments.preview.split(separator: " ").enumerated() {
+            if index > 0 {
+                text += AttributedString(" ")
+            }
+            var piece = AttributedString(String(token))
+            if index < 2 {
+                piece.foregroundColor = .blue
+            } else if refused, token == Substring(name) {
+                piece.foregroundColor = .red
+                piece.backgroundColor = Color.red.opacity(0.15)
+            } else {
+                piece.foregroundColor = Color.waveArgument
+            }
+            text += piece
+        }
         return text
     }
 
