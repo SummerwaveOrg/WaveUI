@@ -267,20 +267,23 @@ struct InstallSheet: View {
             }
             Spacer()
             if runner.isRunning {
-                Button(l(.cancel), role: .cancel) { runner.cancel() }
+                DialogButton(title: l(.cancel), hint: l(.shortcutCancel), tone: .cancel) {
+                    runner.cancel()
+                }
             } else if runner.finished {
                 if ErrorAdvice.isRetryable(runner.failureCode) {
-                    Button(l(.installAction)) { start() }
+                    DialogButton(title: l(.installAction), hint: l(.shortcutConfirm)) { start() }
                 }
                 Button(l(.installAnother)) {
                     runner = InstallRunner()
                     packageName = ""
                 }
-                Button(l(.done)) { dismiss() }
+                DialogButton(title: l(.done), hint: l(.shortcutCancel), tone: .cancel) { dismiss() }
             } else {
-                Button(l(.cancel)) { dismiss() }
-                Button(l(.installAction)) { start() }
-                        .disabled(!canStart)
+                DialogButton(title: l(.cancel), hint: l(.shortcutCancel), tone: .cancel) { dismiss() }
+                DialogButton(title: l(.installAction), hint: l(.shortcutConfirm), isEnabled: canStart) {
+                    start()
+                }
             }
         }
     }

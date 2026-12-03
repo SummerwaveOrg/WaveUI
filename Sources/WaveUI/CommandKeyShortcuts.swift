@@ -16,11 +16,16 @@ private struct CommandKeyShortcuts: ViewModifier {
         content
             .onAppear {
                 monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-                    guard event.modifierFlags.contains(.command) else { return event }
+                    let isCommand = event.modifierFlags.contains(.command)
                     switch event.charactersIgnoringModifiers {
-                    case "\r", "\u{3}": onConfirm()
-                    case ".": onCancel()
-                    default: return event
+                    case "\u{1b}":
+                        onCancel()
+                    case "\r", "\u{3}" where isCommand:
+                        onConfirm()
+                    case "." where isCommand:
+                        onCancel()
+                    default:
+                        return event
                     }
                     return nil
                 }

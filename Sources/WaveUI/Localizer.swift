@@ -90,6 +90,8 @@ enum L: CaseIterable {
     case commandPreview
     case notSet
     case cancel
+    case shortcutCancel
+    case shortcutConfirm
     case done
     case installAnother
     case installAction
@@ -266,6 +268,8 @@ final class Localizer {
             .commandPreview: "Command preview",
             .notSet: "not set",
             .cancel: "Cancel",
+            .shortcutCancel: "Esc / ⌘.",
+            .shortcutConfirm: "⌘ ↩",
             .done: "Done",
             .installAnother: "Install another",
             .installAction: "Install",
@@ -401,6 +405,8 @@ final class Localizer {
             .commandPreview: "命令预览",
             .notSet: "未设置",
             .cancel: "取消",
+            .shortcutCancel: "Esc 或 ⌘.",
+            .shortcutConfirm: "⌘ ↩",
             .done: "完成",
             .installAnother: "再装一个",
             .installAction: "安装",
