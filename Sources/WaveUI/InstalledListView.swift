@@ -170,7 +170,7 @@ struct InstalledListView: View {
 
     private var list: some View {
         List(visible, selection: $selection) { package in
-            InstalledRow(package: package)
+            InstalledRow(package: package, isSelected: selection == package.name)
                 .tag(package.name)
         }
         .listStyle(.inset)
@@ -196,6 +196,7 @@ struct InstalledListView: View {
 private struct InstalledRow: View {
     @Environment(Localizer.self) private var l
     let package: InstalledDetail
+    let isSelected: Bool
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -219,7 +220,7 @@ private struct InstalledRow: View {
                 }
                 Text("v\(package.version)")
                     .font(.caption)
-                    .foregroundStyle(Color.waveSecondary)
+                    .foregroundStyle(isSelected ? Color.white : Color.waveSecondary)
             }
             Spacer(minLength: 0)
         }

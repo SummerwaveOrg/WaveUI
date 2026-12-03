@@ -19,6 +19,7 @@ struct DiscoverListView: View {
 
     var body: some View {
         List(filtered, id: \.name, selection: selection) { package in
+            let isSelected = selection.wrappedValue == package.name
             HStack(alignment: .top, spacing: 10) {
                 PackageKindIcon(isDependency: package.kind == .dependency)
                     .padding(.top, 2)
@@ -34,13 +35,13 @@ struct DiscoverListView: View {
                         if let latest = package.latest {
                             Text("v\(latest)")
                                 .font(.caption)
-                                .foregroundStyle(Color.waveSecondary)
+                                .foregroundStyle(isSelected ? Color.white : Color.waveSecondary)
                         }
                     }
                     if let description = package.description {
                         Text(description)
                             .font(.caption)
-                            .foregroundStyle(Color.waveSecondary)
+                            .foregroundStyle(isSelected ? Color.white : Color.waveSecondary)
                             .lineLimit(2)
                     }
                 }
