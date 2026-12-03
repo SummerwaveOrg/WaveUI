@@ -17,7 +17,9 @@ public enum WaveEvent: Decodable, Hashable, Sendable {
     /// End of `upgrade --all`: what happened to each package.
     case summary(upgraded: [String], unchanged: [String], failed: [String])
     case done(package: String, version: String, bin: String?, linked: Bool?)
-    case error(message: String, hint: [String]?)
+    /// `code` is the CLI's failure class (`E_NETWORK`, `E_PERMISSION`, …).
+    /// Optional so an older CLI's events still decode.
+    case error(message: String, hint: [String]?, code: String?)
     case unknown(type: String)
 
     public var kind: String {
@@ -36,7 +38,7 @@ public enum WaveEvent: Decodable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case event, steps, name, status, step, done, total, percent
-        case package, version, bin, linked, message, hint
+        case package, version, bin, linked, message, hint, code
         case state, fromVersion = "from_version"
         case upgraded, unchanged, failed
     }
@@ -88,6 +90,7 @@ public enum WaveEvent: Decodable, Hashable, Sendable {
             self = .error(
                 message: try container.decodeIfPresent(String.self, forKey: .message) ?? "",
                 hint: try container.decodeIfPresent([String].self, forKey: .hint),
+                code: try container.decodeIfPresent(String.self, forKey: .code),
             )
         default:
             self = .unknown(type: type)

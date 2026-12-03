@@ -189,7 +189,7 @@ struct WaveEventStreamTests {
         for try await event in WaveCLI(executable: script).stream(["install", "jq", "--json-progress"]) {
             if case .error = event { error = event }
         }
-        #expect(error == .error(message: "payload not found", hint: ["retry later"]))
+        #expect(error == .error(message: "payload not found", hint: ["retry later"], code: nil))
     }
 
     @Test
@@ -283,6 +283,7 @@ struct OperationArgumentsTests {
             "--content-time", "2min",
             "--connect-timeout", "10s",
             "--proxy", "http://127.0.0.1:8080",
+            "--yes",
         ])
         #expect(arguments.preview.hasPrefix("wave install jq yq --continue"))
     }
@@ -290,7 +291,7 @@ struct OperationArgumentsTests {
     @Test
     func emptyValuesAreOmitted() {
         let arguments = OperationArguments(packages: ["jq"], maxTime: "   ", contentTime: "")
-        #expect(arguments.argumentList() == ["install", "jq"])
+        #expect(arguments.argumentList() == ["install", "jq", "--yes"])
     }
 
     @Test
@@ -311,7 +312,7 @@ struct OperationArgumentsTests {
             extraArguments: #"--proxy "http://127.0.0.1:8080" --limit-rate '1M'"#,
         )
         #expect(arguments.argumentList() == [
-            "install", "jq", "--proxy", "http://127.0.0.1:8080", "--limit-rate", "1M",
+            "install", "jq", "--proxy", "http://127.0.0.1:8080", "--limit-rate", "1M", "--yes",
         ])
     }
 }
@@ -453,5 +454,118 @@ struct DoctorFindingTests {
     @Test
     func cleanOutputIsEmpty() {
         #expect(DoctorFinding.parse("").isEmpty)
+    }
+}
+
+// MARK: - 0.2.0 contract
+
+struct CLIContractTests {
+    @Test
+    func decodesVersionInfoAndCapabilities() throws {
+        let json = """
+        {"version":"0.2.0@2026-12-03T1355Z","protocol":1,
+         "capabilities":["catalog","json-progress","status"],
+         "platform":"macos-arm64","base_dir":"/opt/macwave"}
+        """
+        let info = try JSONDecoder().decode(CLIInfo.self, from: Data(json.utf8))
+        #expect(info.protocolNumber == 1)
+        #expect(info.platform == "macos-arm64")
+        #expect(info.baseDir == "/opt/macwave")
+        #expect(info.supports("json-progress"))
+        #expect(!info.isTooNew)
+        #expect(info.missingRequiredCapabilities.isEmpty)
+    }
+
+    @Test
+    func flagsAnOlderCLI() throws {
+        let json = """
+        {"version":"0.1.1","protocol":1,"capabilities":["status"],"platform":null,"base_dir":null}
+        """
+        let info = try JSONDecoder().decode(CLIInfo.self, from: Data(json.utf8))
+        #expect(info.missingRequiredCapabilities == ["json-progress"])
+    }
+
+    @Test
+    func flagsANewerProtocol() throws {
+        let json = """
+        {"version":"9.0","protocol":7,"capabilities":[],"platform":null,"base_dir":null}
+        """
+        let info = try JSONDecoder().decode(CLIInfo.self, from: Data(json.utf8))
+        #expect(info.isTooNew)
+    }
+
+    @Test
+    func decodesCatalog() throws {
+        let json = """
+        {"schema":1,"generated_at":"2026-12-03T13:00:00Z",
+         "packages":[{"name":"jq","description":"JSON processor","kind":"pkg",
+                      "latest":"1.8.2","versions":["1.8.2","1.7.1"]},
+                     {"name":"liblzma","description":null,"kind":"deps",
+                      "latest":"5.8.3","versions":["5.8.3"]}]}
+        """
+        let document = try JSONDecoder().decode(CatalogDocument.self, from: Data(json.utf8))
+        #expect(document.packages.count == 2)
+        #expect(document.packages[0].kind == .package)
+        #expect(document.packages[1].kind == .dependency)
+        #expect(document.packages[0].versions == ["1.8.2", "1.7.1"])
+    }
+
+    @Test
+    func decodesOutdated() throws {
+        let json = """
+        [{"name":"uv","installed":"0.13.10","latest":"0.13.12",
+          "status":"update-available","linked":"0.13.10"}]
+        """
+        let items = try JSONDecoder().decode([OutdatedItem].self, from: Data(json.utf8))
+        #expect(items.first?.name == "uv")
+        #expect(items.first?.status == "update-available")
+    }
+
+    @Test
+    func decodesMirrorAndIndex() throws {
+        let mirror = """
+        {"mirrors":[{"name":"api","env":"SUMMERWAVE_API_DOMAIN","source":"file",
+                     "requires_auth":true,"user":"u","value":"https://u:******@m/HEAD"}]}
+        """
+        let config = try JSONDecoder().decode(MirrorConfig.self, from: Data(mirror.utf8))
+        #expect(config.mirrors.first?.source == "file")
+        #expect(config.mirrors.first?.requiresAuth == true)
+
+        let index = """
+        {"path":"/opt/macwave/var/cache/index/catalog.json","exists":true,
+         "age_seconds":284,"fresh":true,"max_age_seconds":21600,"schema":1,
+         "generated_at":"2026-12-03T14:00:54Z","index_commit":"","packages":178}
+        """
+        let status = try JSONDecoder().decode(IndexStatus.self, from: Data(index.utf8))
+        #expect(status.packages == 178)
+        #expect(status.fresh == true)
+    }
+
+    @Test
+    func decodesErrorCodeInProgressEvents() throws {
+        let line = #"{"event":"error","message":"nope","code":"E_NOT_FOUND","hint":["check the name"]}"#
+        let event = try JSONDecoder().decode(WaveEvent.self, from: Data(line.utf8))
+        #expect(event == .error(message: "nope", hint: ["check the name"], code: "E_NOT_FOUND"))
+    }
+}
+
+struct OperationArgumentsYesAndAllTests {
+    @Test
+    func passesYesByDefault() {
+        let arguments = OperationArguments(packages: ["jq"])
+        #expect(arguments.argumentList().last == "--yes")
+    }
+
+    @Test
+    func yesCanBeOmitted() {
+        let arguments = OperationArguments(packages: ["jq"], assumeYes: false)
+        #expect(!arguments.argumentList().contains("--yes"))
+    }
+
+    @Test
+    func upgradeAllReplacesPackageNames() {
+        let arguments = OperationArguments(operation: .upgrade, packages: ["jq"], upgradeAll: true)
+        #expect(arguments.argumentList() == ["upgrade", "--all", "--yes"])
+        #expect(!arguments.isEmptyPackageList)
     }
 }

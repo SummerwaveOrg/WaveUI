@@ -10,7 +10,8 @@ struct InstallSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var packageName: String
-    @State private var operation: WaveCLI.Operation = .install
+    @State private var operation: WaveCLI.Operation
+    @State private var upgradingAll: Bool
     @State private var resume = false
     @State private var removeOldVersions = false
     @State private var maxTime = ""
@@ -20,8 +21,10 @@ struct InstallSheet: View {
     @State private var runner = InstallRunner()
     @State private var pendingWarnings: [SafetyWarning] = []
 
-    init(packageName: String = "") {
+    init(packageName: String = "", operation: WaveCLI.Operation = .install, upgradeAll: Bool = false) {
         _packageName = State(initialValue: packageName)
+        _operation = State(initialValue: operation)
+        _upgradingAll = State(initialValue: upgradeAll)
     }
 
     private var arguments: OperationArguments {
@@ -34,6 +37,7 @@ struct InstallSheet: View {
             contentTime: contentTime,
             connectTimeout: connectTimeout,
             extraArguments: extraArguments,
+            upgradeAll: upgradingAll,
         )
     }
 
@@ -105,6 +109,7 @@ struct InstallSheet: View {
                     .textFieldStyle(.roundedBorder)
                     .font(.body.monospaced())
                     .onSubmit { if canStart { start() } }
+                    .disabled(upgradingAll)
 
                 Picker("", selection: $operation) {
                     Text(l(.operationInstall)).tag(WaveCLI.Operation.install)
@@ -178,9 +183,16 @@ struct InstallSheet: View {
     private var progressSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let failure = runner.failure {
-                Label(failure, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
-                    .font(.callout)
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(failure, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                        .font(.callout)
+                    if let advice = ErrorAdvice.sentence(for: runner.failureCode, l) {
+                        Text(advice)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             } else if runner.finished {
                 Label(l(.finished), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
@@ -233,6 +245,9 @@ struct InstallSheet: View {
             if runner.isRunning {
                 Button(l(.cancel), role: .cancel) { runner.cancel() }
             } else if runner.finished {
+                if ErrorAdvice.isRetryable(runner.failureCode) {
+                    Button(l(.installAction)) { start() }
+                }
                 Button(l(.installAnother)) {
                     runner = InstallRunner()
                     packageName = ""

@@ -49,6 +49,42 @@ public struct WaveCLI: Sendable {
 
     // MARK: - Typed entry points
 
+    // MARK: - 0.2.0 contract
+
+    /// `wave version --json`. Never throws for a *missing* protocol: an old CLI
+    /// exits non-zero here, and the caller treats that as "not supported".
+    public func versionInfo() async throws -> CLIInfo {
+        let result = try await run(["version", "--json"])
+        return try decode(CLIInfo.self, from: result)
+    }
+
+    public func catalogDocument() async throws -> CatalogDocument {
+        let result = try await run(["catalog", "--json"])
+        return try decode(CatalogDocument.self, from: result)
+    }
+
+    /// Only packages with a newer version (the CLI filters `up-to-date` out).
+    public func outdated() async throws -> [OutdatedItem] {
+        let result = try await run(["outdated", "--json"])
+        return try decode([OutdatedItem].self, from: result)
+    }
+
+    public func mirrorConfig() async throws -> MirrorConfig {
+        let result = try await run(["mirror", "get", "--json"])
+        return try decode(MirrorConfig.self, from: result)
+    }
+
+    public func indexStatus() async throws -> IndexStatus {
+        let result = try await run(["index", "status", "--json"])
+        return try decode(IndexStatus.self, from: result)
+    }
+
+    /// Downloads a fresh index snapshot. Human output; the caller only needs the
+    /// exit code and the refreshed `index status`.
+    public func refreshIndex() async throws -> WaveCommandResult {
+        try await run(["index", "refresh"])
+    }
+
     public func installed() async throws -> [InstalledPackage] {
         let result = try await run(["list", "--json"])
         return try decode(InstalledList.self, from: result).packages

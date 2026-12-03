@@ -18,6 +18,11 @@ public struct OperationArguments: Sendable, Equatable {
     public var contentTime: String
     public var connectTimeout: String
     public var extraArguments: String
+    /// Pass `-y`: the confirmation has already happened in the UI (including the
+    /// dangerous-arguments dialog). Without it the CLI refuses in a non-tty.
+    public var assumeYes: Bool
+    /// `upgrade --all`: every installed package, so `packages` must stay empty.
+    public var upgradeAll: Bool
 
     public init(
         operation: WaveCLI.Operation = .install,
@@ -28,6 +33,8 @@ public struct OperationArguments: Sendable, Equatable {
         contentTime: String = "",
         connectTimeout: String = "",
         extraArguments: String = "",
+        assumeYes: Bool = true,
+        upgradeAll: Bool = false,
     ) {
         self.operation = operation
         self.packages = packages
@@ -37,19 +44,26 @@ public struct OperationArguments: Sendable, Equatable {
         self.contentTime = contentTime
         self.connectTimeout = connectTimeout
         self.extraArguments = extraArguments
+        self.assumeYes = assumeYes
+        self.upgradeAll = upgradeAll
     }
 
     public var removeOldVersionsAvailable: Bool { operation == .upgrade }
 
     public var isEmptyPackageList: Bool {
-        packages.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty }
+        if upgradeAll && operation == .upgrade { return false }
+        return packages.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty }
     }
 
     /// The argv handed to `wave` (without `--json-progress`; `WaveCLI.operation`
     /// appends that).
     public func argumentList() -> [String] {
         var arguments = [operation.rawValue]
-        arguments += packages.filter { !$0.isEmpty }
+        let usesAll = upgradeAll && operation == .upgrade
+        arguments += usesAll ? [] : packages.filter { !$0.isEmpty }
+        if usesAll {
+            arguments.append("--all")
+        }
         if resume {
             arguments.append("--continue")
         }
@@ -60,6 +74,9 @@ public struct OperationArguments: Sendable, Equatable {
         appendValue("--content-time", contentTime, into: &arguments)
         appendValue("--connect-timeout", connectTimeout, into: &arguments)
         arguments += ShellWords.split(extraArguments)
+        if assumeYes {
+            arguments.append("--yes")
+        }
         return arguments
     }
 

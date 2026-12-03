@@ -3,20 +3,22 @@
 A macOS GUI for [Summerwave](../Summerwave) (`wave`), modelled on
 [Homebrew BrewUI](https://github.com/Homebrew/BrewUI).
 
-**Status: M0 + M1 + M2 plumbing + BrewUI-style inventory.** Installed list with
-kind filters, a full detail pane (receipt, dependencies, dependents, uninstall
-command), Discover, Doctor, Configuration, and an install sheet that streams
-`--json-progress` events. Bilingual UI (简体中文 / English).
+**Status: adapted to Summerwave 0.2.0.** Installed list with kind filters, a
+full detail pane (receipt, dependencies, dependents, uninstall command),
+Upgrades, Discover from the local catalog, Doctor, Configuration (mirrors +
+index), and an install sheet that streams `--json-progress` events.
+Bilingual UI (简体中文 / English).
 
 ## Requirements
 
 - macOS 26 or later
-- A Summerwave install with the `uiadapt` JSON CLI:
-  - `wave list --json`
-  - `wave search --all --json`
-  - `wave info <name> --json` (with `bin_name`, `url`, `file`, `sha256`, `deps`)
-  - `wave install|upgrade|reinstall … --json-progress` (NDJSON events)
-  - `wave status --json` (local inventory: kind, size, date, deps, linked state)
+- Summerwave **0.2.0 or newer** (see `docs/CLI-CONTRACT.md` in the CLI repo):
+  - `wave version --json` (protocol + capabilities)
+  - `wave catalog --json` (local index snapshot)
+  - `wave outdated --json`
+  - `wave status --json` (kind, size, installed_at, installed_by_user, deps…)
+  - `wave mirror get --json`, `wave index status --json`
+  - `wave install|upgrade|reinstall … --json-progress` with `error.code`
 
 ## Run
 
@@ -63,12 +65,18 @@ those live in the CLI, and the GUI only consumes the JSON added on the
   `用户zhangsan(你)安装` for the current user) because the tree is shared by
   every admin on the machine.
 - **Discover** — the whole index, searchable.
+- **Upgrades** — `wave outdated --json`, one row per package with
+  installed → latest and an Upgrade button; "Upgrade all" runs
+  `wave upgrade --all --yes --json-progress`.
 - **Doctor** — `wave doctor --raw` findings, colour-coded by severity.
-- **Configuration** — `wave basedir` and `wave mirror` (passwords masked by the CLI).
+- **Configuration** — mirror table from `wave mirror get --json` (masked by the
+  CLI) plus `wave index status --json` with a refresh button.
 - **Install sheet (⌘I)** — package name, install/upgrade/reinstall, the common
   arguments (-C, -X, --max-time, --content-time, --connect-timeout), a free-form
   box for anything else, a command preview, then live progress and an event log.
   Dangerous arguments (`--skip-ssl`, `--force`) require a red confirmation.
+  Every run passes `--yes`, since the confirmation already happened in the UI;
+  failures show the localized advice for the CLI's `error.code`.
 
 ## Installing from the app
 
@@ -94,11 +102,9 @@ while a run is in flight.
 
 ## Known limitations
 
-- **No Upgrades page yet.** It needs a network comparison; the CLI's `wave latest`
-  still prints platform tags in its version column, so the page waits for an
-  `outdated --json` command rather than parsing that text.
-- **No local index.** Deliberately out of scope for now (the maintainer is
-  designing it separately); the app reads the index over the network on start.
+- **Launched from Finder, the app does not inherit `MACWAVE_*_DOMAIN`.** The CLI
+  reads the user-level settings file (`wave mirror set …`) for that case; until
+  the file exists, launch from a login shell or set it once.
 - **Services** has no Summerwave equivalent, so it is absent rather than empty.
 - **Environment variables.** When launched from Finder, the app does not inherit
   the `MACWAVE_*_DOMAIN` mirror variables from your shell, so the CLI falls back

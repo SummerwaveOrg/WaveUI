@@ -35,6 +35,7 @@ enum L: CaseIterable {
     case sectionDiscover
     case sectionDoctor
     case sectionConfig
+    case sectionUpgrades
     case language
 
     // Lists
@@ -136,6 +137,34 @@ enum L: CaseIterable {
     case runCheck
     case configHint
     case refreshAction
+    case upgradesTitle
+    case upgradesNone
+    case upgradesCount
+    case upgradeAction
+    case upgradeAllAction
+    case compatTooNew
+    case compatMissing
+    case mirrorTitle
+    case mirrorSource
+    case mirrorValue
+    case indexTitle
+    case indexPath
+    case indexAge
+    case indexPackages
+    case indexFresh
+    case indexStale
+    case refreshIndex
+    case errNetwork
+    case errTLS
+    case errHTTP
+    case errNotFound
+    case errData
+    case errPermission
+    case errDisk
+    case errLocked
+    case errDeclined
+    case errUsage
+    case errFailed
 }
 
 /// Resolves strings for the current language and persists the user's choice.
@@ -184,6 +213,7 @@ final class Localizer {
             .sectionDiscover: "Discover",
             .sectionDoctor: "Doctor",
             .sectionConfig: "Configuration",
+            .sectionUpgrades: "Upgrades",
             .language: "Language",
 
             .filterInstalled: "Filter installed packages",
@@ -282,12 +312,41 @@ final class Localizer {
             .runCheck: "Run again",
             .configHint: "What wave actually uses: the install root and every data source. Passwords are masked by the CLI.",
             .refreshAction: "Refresh",
+            .upgradesTitle: "Updates available",
+            .upgradesNone: "Everything is up to date.",
+            .upgradesCount: "%d updates",
+            .upgradeAction: "Upgrade",
+            .upgradeAllAction: "Upgrade all",
+            .compatTooNew: "The installed wave speaks protocol %d; this WaveUI understands %d. Please update WaveUI.",
+            .compatMissing: "wave %@ is missing %@. Run `wave selfupdate`.",
+            .mirrorTitle: "Data sources",
+            .mirrorSource: "Source",
+            .mirrorValue: "Address",
+            .indexTitle: "Local index",
+            .indexPath: "Path",
+            .indexAge: "Age",
+            .indexPackages: "Packages",
+            .indexFresh: "fresh",
+            .indexStale: "stale",
+            .refreshIndex: "Refresh index",
+            .errNetwork: "Network problem. Check the connection or proxy, then retry.",
+            .errTLS: "Certificate problem. Check the mirror address or ask the administrator.",
+            .errHTTP: "The server answered with an error. Retry later.",
+            .errNotFound: "The package name was not found in the index.",
+            .errData: "The index record is defective. Report it to the administrator.",
+            .errPermission: "Permission denied: this install tree is not writable.",
+            .errDisk: "Not enough disk space.",
+            .errLocked: "Another wave is running. Wait for it to finish.",
+            .errDeclined: "A confirmation was declined.",
+            .errUsage: "The command line was invalid.",
+            .errFailed: "The operation failed.",
         ],
         .chineseSimplified: [
             .sectionInstalled: "已安装",
             .sectionDiscover: "浏览索引",
             .sectionDoctor: "诊断",
             .sectionConfig: "配置",
+            .sectionUpgrades: "升级",
             .language: "语言",
 
             .filterInstalled: "筛选已安装的软件包",
@@ -386,6 +445,34 @@ final class Localizer {
             .runCheck: "重新检查",
             .configHint: "wave 实际使用的地址：安装根与各数据源。密码由 CLI 打码。",
             .refreshAction: "刷新",
+            .upgradesTitle: "有可用更新",
+            .upgradesNone: "全部已是最新。",
+            .upgradesCount: "%d 个更新",
+            .upgradeAction: "升级",
+            .upgradeAllAction: "全部升级",
+            .compatTooNew: "本机 wave 的协议号是 %d，本界面只认到 %d。请升级 WaveUI。",
+            .compatMissing: "wave %@ 缺少能力：%@。请先运行 `wave selfupdate`。",
+            .mirrorTitle: "数据源",
+            .mirrorSource: "来源",
+            .mirrorValue: "地址",
+            .indexTitle: "本地索引",
+            .indexPath: "路径",
+            .indexAge: "已存在时长",
+            .indexPackages: "包数",
+            .indexFresh: "新鲜",
+            .indexStale: "已过期",
+            .refreshIndex: "刷新索引",
+            .errNetwork: "网络问题：检查连接或代理后重试。",
+            .errTLS: "证书问题：检查镜像地址，或联系管理员换证书。",
+            .errHTTP: "服务器返回错误，稍后重试。",
+            .errNotFound: "索引里没有这个包名。",
+            .errData: "索引记录有缺陷，请报告给管理员。",
+            .errPermission: "权限不足：这棵安装树不可写。",
+            .errDisk: "磁盘空间不足。",
+            .errLocked: "另一个 wave 正在运行，等它结束。",
+            .errDeclined: "有一项确认被拒绝了。",
+            .errUsage: "命令行本身写错了。",
+            .errFailed: "操作失败。",
         ],
     ]
 }

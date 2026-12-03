@@ -11,8 +11,20 @@ final class AppModel {
 
     var installed: [InstalledPackage] = []
     var status: InstallStatus?
+    var catalogPackages: [CatalogPackage] = []
+    var outdated: [OutdatedItem] = []
+    var cliInfo: CLIInfo?
+    var compatibilityIssue: CompatibilityIssue?
+
+    enum CompatibilityIssue: Equatable {
+        case tooNew(protocolNumber: Int, supported: Int)
+        case missingCapabilities(version: String, capabilities: [String])
+    }
     var doctorFindings: [DoctorFinding] = []
+    var mirror: MirrorConfig?
+    var indexStatus: IndexStatus?
     var configuration: String = ""
+    /// Kept for the status bar count; the Discover list uses `catalogPackages`.
     var catalog: [String] = []
     var isLoading = false
     var errorMessage: String?
@@ -41,13 +53,66 @@ final class AppModel {
         defer { isLoading = false }
 
         do {
+            async let info = store.versionInfo()
             async let inventory = store.status()
             async let list = store.installed()
-            async let catalogue = store.catalog(force: force)
+            async let catalogue = store.catalogDocument(force: force)
+            async let updates = store.outdated()
+
+            let probed = try await info
+            cliInfo = probed
+            compatibilityIssue = Self.compatibilityIssue(for: probed)
             status = try await inventory
             installed = try await list
-            catalog = try await catalogue
+            let document = try await catalogue
+            catalogPackages = document.packages
+            catalog = document.packages.map(\.name)
+            outdated = try await updates
             lastRefresh = Date()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Nil when the CLI is usable.
+    static func compatibilityIssue(for info: CLIInfo) -> CompatibilityIssue? {
+        if info.isTooNew {
+            return .tooNew(protocolNumber: info.protocolNumber,
+                           supported: CLIInfo.supportedProtocol)
+        }
+        let missing = info.missingRequiredCapabilities
+        if !missing.isEmpty {
+            return .missingCapabilities(version: info.version, capabilities: missing)
+        }
+        return nil
+    }
+
+    func refreshOutdated() async {
+        guard let store else { return }
+        do {
+            outdated = try await store.outdated()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func refreshMirrorAndIndex() async {
+        guard let store else { return }
+        do {
+            async let mirrors = store.mirrorConfig()
+            async let index = store.indexStatus()
+            mirror = try await mirrors
+            indexStatus = try await index
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func refreshIndex() async {
+        guard let store else { return }
+        do {
+            try await store.refreshIndex()
+            indexStatus = try await store.indexStatus()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -57,15 +122,6 @@ final class AppModel {
         guard let store else { return }
         do {
             doctorFindings = try await store.doctor()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    func refreshConfiguration() async {
-        guard let store else { return }
-        do {
-            configuration = try await store.configuration()
         } catch {
             errorMessage = error.localizedDescription
         }

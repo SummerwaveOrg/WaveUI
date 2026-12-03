@@ -102,7 +102,7 @@ struct InstallRunnerTests {
         try await waitUntilFinished(runner)
 
         let line = runner.log.map(\.text).joined(separator: "\n")
-        #expect(line.contains("upgrade jq --remove-old-versions --max-time 1min --json-progress"))
+        #expect(line.contains("upgrade jq --remove-old-versions --max-time 1min --yes --json-progress"))
     }
 }
 

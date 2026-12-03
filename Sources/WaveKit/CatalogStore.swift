@@ -23,6 +23,31 @@ public actor CatalogStore {
         try await cli.installed()
     }
 
+    public func versionInfo() async throws -> CLIInfo {
+        try await cli.versionInfo()
+    }
+
+    public func catalogDocument(force: Bool = false) async throws -> CatalogDocument {
+        try await cli.catalogDocument()
+    }
+
+    public func outdated() async throws -> [OutdatedItem] {
+        try await cli.outdated()
+    }
+
+    public func mirrorConfig() async throws -> MirrorConfig {
+        try await cli.mirrorConfig()
+    }
+
+    public func indexStatus() async throws -> IndexStatus {
+        try await cli.indexStatus()
+    }
+
+    public func refreshIndex() async throws {
+        _ = try await cli.refreshIndex()
+        invalidate()
+    }
+
     public func status() async throws -> InstallStatus {
         try await cli.status()
     }

@@ -13,8 +13,19 @@ struct ContentView: View {
         NavigationSplitView {
             VStack(spacing: 0) {
                 List(SidebarItem.allCases, selection: $section) { item in
-                    Label(l(item.titleKey), systemImage: item.systemImage)
-                        .tag(item)
+                    HStack {
+                        Label(l(item.titleKey), systemImage: item.systemImage)
+                        if item == .upgrades, !model.outdated.isEmpty {
+                            Spacer()
+                            Text("\(model.outdated.count)")
+                                .font(.caption2.weight(.semibold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1)
+                                .background(.orange.opacity(0.2), in: Capsule())
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                    .tag(item)
                 }
                 .listStyle(.sidebar)
 
@@ -28,6 +39,8 @@ struct ContentView: View {
             switch section ?? .installed {
             case .installed:
                 InstalledListView(selection: $selectedPackage)
+            case .upgrades:
+                UpgradesView()
             case .discover:
                 DiscoverListView(selection: $selectedPackage)
             case .doctor:
@@ -112,7 +125,10 @@ private struct StatusBar: View {
             Text("·")
             Text(l(.indexCount, model.catalog.count))
             Spacer()
-            if let lastRefresh = model.lastRefresh {
+            if let issue = model.compatibilityIssue {
+                Label(compatibilityText(issue), systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            } else if let lastRefresh = model.lastRefresh {
                 Text(l(.updated, lastRefresh.formatted(date: .omitted, time: .shortened)))
                     .foregroundStyle(.secondary)
             } else if let setupError = model.setupError {
@@ -124,6 +140,15 @@ private struct StatusBar: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .background(.bar)
+    }
+
+    private func compatibilityText(_ issue: AppModel.CompatibilityIssue) -> String {
+        switch issue {
+        case let .tooNew(protocolNumber, supported):
+            l(.compatTooNew, protocolNumber, supported)
+        case let .missingCapabilities(version, capabilities):
+            l(.compatMissing, version, capabilities.joined(separator: ", "))
+        }
     }
 }
 

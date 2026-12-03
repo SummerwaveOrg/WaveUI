@@ -20,10 +20,12 @@ final class InstallRunner {
     private(set) var log: [LogLine] = []
     private(set) var installedPackage: String?
     private(set) var failure: String?
+    private(set) var failureCode: String?
 
     private var task: Task<Void, Never>?
     private weak var model: AppModel?
     private var errorEventMessage: String?
+    private var errorEventCode: String?
 
     var succeeded: Bool { finished && failure == nil }
 
@@ -68,8 +70,10 @@ final class InstallRunner {
         currentStep = ""
         finished = false
         failure = nil
+        failureCode = nil
         installedPackage = nil
         errorEventMessage = nil
+        errorEventCode = nil
     }
 
     private func handle(_ event: WaveEvent) {
@@ -106,8 +110,9 @@ final class InstallRunner {
             let link = linked == true ? ", linked \(bin ?? package)" : ""
             log.append(LogLine(text: "done: \(package)@\(version)\(link)", isError: false))
             installedPackage = package
-        case let .error(message, hint):
+        case let .error(message, hint, code):
             errorEventMessage = message
+            errorEventCode = code
             log.append(LogLine(text: "error: " + message, isError: true))
             for line in hint ?? [] {
                 log.append(LogLine(text: "  " + line, isError: true))
@@ -125,6 +130,7 @@ final class InstallRunner {
         // failure from the user's point of view; use the event's message rather
         // than the last log line (hints are logged after it).
         failure = error ?? errorEventMessage
+        failureCode = error == nil ? errorEventCode : nil
         currentStep = ""
         Task { await model?.refresh() }
     }
