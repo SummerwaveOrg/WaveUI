@@ -172,6 +172,9 @@ struct InstalledListView: View {
         List(visible, selection: $selection) { package in
             InstalledRow(package: package, isSelected: selection == package.name)
                 .tag(package.name)
+                // Lightens the stock selection fill, which is saturated
+                // enough to swallow the row's small caption text.
+                .listRowBackground(Color.white.opacity(selection == package.name ? 0.14 : 0))
         }
         .listStyle(.inset)
         .overlay {
