@@ -79,7 +79,7 @@ struct ContentView: View {
                         .font(.title3.weight(.semibold))
                     Text(l(.selectPackageDetail))
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.waveSecondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -138,7 +138,7 @@ private struct StatusBar: View {
                     .foregroundStyle(.orange)
             } else if let lastRefresh = model.lastRefresh {
                 Text(l(.updated, lastRefresh.formatted(date: .omitted, time: .shortened)))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.waveSecondary)
             } else if let setupError = model.setupError {
                 Text(setupError)
                     .foregroundStyle(.red)
@@ -169,7 +169,7 @@ private struct LanguagePicker: View {
         @Bindable var localizer = l
         HStack(spacing: 6) {
             Image(systemName: "globe")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.waveSecondary)
                 .font(.caption)
             Picker(l(.language), selection: $localizer.language) {
                 ForEach(AppLanguage.allCases) { language in

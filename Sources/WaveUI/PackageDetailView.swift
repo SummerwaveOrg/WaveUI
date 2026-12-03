@@ -61,7 +61,7 @@ struct PackageDetailView: View {
                 if let description = info?.description {
                     Text(description)
                         .font(.title3)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.waveSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if let infoError {
                     Text(infoError)
@@ -71,7 +71,7 @@ struct PackageDetailView: View {
                 if let author = info?.author {
                     Text(author)
                         .font(.callout)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Color.waveTertiary)
                         .lineLimit(2)
                 }
             }
@@ -109,7 +109,7 @@ struct PackageDetailView: View {
 
                 if let license = info?.license, !license.isEmpty {
                     GridRow {
-                        Text(l(.license)).foregroundStyle(.secondary)
+                        Text(l(.license)).foregroundStyle(Color.waveSecondary)
                         Text(license)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
@@ -117,7 +117,7 @@ struct PackageDetailView: View {
                 }
                 if let homepage = info?.homepage, let url = URL(string: homepage) {
                     GridRow {
-                        Text(l(.homepage)).foregroundStyle(.secondary)
+                        Text(l(.homepage)).foregroundStyle(Color.waveSecondary)
                         Link(homepage, destination: url).lineLimit(1)
                     }
                 }
@@ -148,7 +148,7 @@ struct PackageDetailView: View {
         GroupBox(l(.dependents)) {
             if dependents.isEmpty {
                 Text(l(.noneDependents))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.waveSecondary)
                     .padding(8)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
@@ -191,7 +191,7 @@ struct PackageDetailView: View {
                 GroupBox(l(.uninstall)) {
                     Label(l(.dependencyNotRemovable), systemImage: "lock.fill")
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.waveSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(8)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -216,7 +216,7 @@ struct PackageDetailView: View {
 
     private func row(_ label: String, _ value: String) -> some View {
         GridRow {
-            Text(label).foregroundStyle(.secondary)
+            Text(label).foregroundStyle(Color.waveSecondary)
             Text(value).textSelection(.enabled)
         }
     }

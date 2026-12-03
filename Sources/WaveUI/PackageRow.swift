@@ -18,7 +18,7 @@ struct PackageRow: View {
                     .lineLimit(1)
                 Text(detail)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.waveSecondary)
                     .lineLimit(1)
             }
 

@@ -25,7 +25,7 @@ struct DoctorView: View {
                 }
                 Text(l(.doctorHint))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.waveSecondary)
             }
             .padding(16)
 
@@ -53,7 +53,7 @@ struct DoctorView: View {
                             Text(finding.check).font(.callout.weight(.semibold))
                             Text(finding.detail)
                                 .font(.callout)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.waveSecondary)
                                 .textSelection(.enabled)
                         }
                     }

@@ -34,13 +34,13 @@ struct DiscoverListView: View {
                         if let latest = package.latest {
                             Text("v\(latest)")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.waveSecondary)
                         }
                     }
                     if let description = package.description {
                         Text(description)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.waveSecondary)
                             .lineLimit(2)
                     }
                 }

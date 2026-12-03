@@ -71,7 +71,7 @@ struct InstalledListView: View {
     private var searchBar: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.waveSecondary)
                 .font(.callout)
             TextField("", text: $search)
                 .textFieldStyle(.plain)
@@ -83,7 +83,7 @@ struct InstalledListView: View {
                     search = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Color.waveTertiary)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(l(.cancel))
@@ -103,7 +103,7 @@ struct InstalledListView: View {
                     .font(.title3.weight(.semibold))
                 Text(l(.packagesCount, allPackages.count))
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.waveSecondary)
                 Spacer()
             }
 
@@ -157,7 +157,7 @@ struct InstalledListView: View {
                     Text(l(.hideDependencies))
                         .font(.callout)
                         .fixedSize()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.waveSecondary)
                 }
                 .layoutPriority(1)
 
@@ -185,7 +185,7 @@ struct InstalledListView: View {
                         .font(.headline)
                     Text(l(.nothingInstalledDetail))
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.waveSecondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -219,7 +219,7 @@ private struct InstalledRow: View {
                 }
                 Text("v\(package.version)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.waveSecondary)
             }
             Spacer(minLength: 0)
         }

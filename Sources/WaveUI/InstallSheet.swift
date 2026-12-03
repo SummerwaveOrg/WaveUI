@@ -94,7 +94,7 @@ struct InstallSheet: View {
                     .font(.headline)
                 Text(l(.installSubtitle))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.waveSecondary)
             }
             Spacer()
         }
@@ -148,7 +148,7 @@ struct InstallSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(l(.additionalArguments))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.waveSecondary)
                 TextField("--proxy http://127.0.0.1:8080 --limit-rate 1M", text: $extraArguments,
                           axis: .vertical)
                     .lineLimit(1...3)
@@ -190,7 +190,7 @@ struct InstallSheet: View {
                     if let advice = ErrorAdvice.sentence(for: runner.failureCode, l) {
                         Text(advice)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.waveSecondary)
                     }
                 }
             } else if runner.finished {
@@ -211,7 +211,7 @@ struct InstallSheet: View {
                     ProgressView().controlSize(.small)
                     Text(runner.currentStep.isEmpty ? l(.starting) : runner.currentStep)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.waveSecondary)
                 }
             }
 
@@ -239,7 +239,7 @@ struct InstallSheet: View {
             if runner.finished, let installed = runner.installedPackage {
                 Text(l(.isInstalled, installed))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.waveSecondary)
             }
             Spacer()
             if runner.isRunning {
@@ -284,7 +284,7 @@ private struct FlagRow: View {
                 .font(.callout.monospaced())
             Text(detail)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.waveSecondary)
         }
     }
 }
@@ -305,7 +305,7 @@ private struct TimeoutRow: View {
                 .font(.callout.monospaced())
                 .frame(width: 160)
             if text.isEmpty {
-                Text(l(.notSet)).font(.caption).foregroundStyle(.tertiary)
+                Text(l(.notSet)).font(.caption).foregroundStyle(Color.waveTertiary)
             }
             Spacer(minLength: 0)
         }

@@ -33,7 +33,7 @@ struct UpgradesView: View {
                 .font(.title3.weight(.semibold))
             Text(l(.upgradesCount, model.outdated.count))
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.waveSecondary)
             Spacer()
             Button {
                 target = ""
@@ -74,7 +74,7 @@ struct UpgradesView: View {
                                     .foregroundStyle(.green)
                             }
                             .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.waveSecondary)
                         }
 
                         Spacer()

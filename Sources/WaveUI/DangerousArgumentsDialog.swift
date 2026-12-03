@@ -57,7 +57,7 @@ struct DangerousArgumentsDialog: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(l(.dangerIntro))
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.waveSecondary)
 
             ForEach(warnings) { warning in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {

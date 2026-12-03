@@ -24,7 +24,7 @@ struct ConfigView: View {
                 }
                 Text(l(.configHint))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.waveSecondary)
 
                 mirrorSection
                 indexSection
@@ -57,7 +57,7 @@ struct ConfigView: View {
                         ForEach(mirrors) { entry in
                             GridRow {
                                 Text(entry.name).font(.callout.monospaced())
-                                Text(entry.source).font(.caption).foregroundStyle(.secondary)
+                                Text(entry.source).font(.caption).foregroundStyle(Color.waveSecondary)
                                 Text(entry.value ?? "—")
                                     .font(.caption.monospaced())
                                     .textSelection(.enabled)
@@ -81,23 +81,23 @@ struct ConfigView: View {
                 if let index = model.indexStatus {
                     Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
                         GridRow {
-                            Text(l(.indexPath)).foregroundStyle(.secondary)
+                            Text(l(.indexPath)).foregroundStyle(Color.waveSecondary)
                             Text(index.path).font(.caption.monospaced()).textSelection(.enabled)
                         }
                         if let age = index.ageSeconds {
                             GridRow {
-                                Text(l(.indexAge)).foregroundStyle(.secondary)
+                                Text(l(.indexAge)).foregroundStyle(Color.waveSecondary)
                                 Text(ageText(age)).font(.caption)
                             }
                         }
                         if let packages = index.packages {
                             GridRow {
-                                Text(l(.indexPackages)).foregroundStyle(.secondary)
+                                Text(l(.indexPackages)).foregroundStyle(Color.waveSecondary)
                                 Text("\(packages)").font(.caption)
                             }
                         }
                         GridRow {
-                            Text(l(.indexState)).foregroundStyle(.secondary)
+                            Text(l(.indexState)).foregroundStyle(Color.waveSecondary)
                             Text(index.fresh == true ? l(.indexFresh) : l(.indexStale))
                                 .font(.caption)
                                 .foregroundStyle(index.fresh == true ? .green : .orange)
