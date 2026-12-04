@@ -84,11 +84,13 @@
         margin-bottom: 26px;
     }
 
-    /* Same button as "View On GitHub" on summerwave.org: white pill, navy text. */
+    /* The build that matches this Mac: white pill with blue text, the same
+       weight summerwave.org's "View On GitHub" button has. The other build
+       keeps the outline and is always the second pill. */
     .btn {
         display: inline-block;
         background-color: #ffffff;
-        color: #0a1b3f;
+        color: var(--bg);
         padding: 14px 32px;
         border-radius: 30px;
         text-decoration: none;
@@ -108,11 +110,11 @@
     .btn.secondary {
         background-color: transparent;
         color: #ffffff;
-        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75);
+        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
     }
 
     .btn.secondary:hover {
-        box-shadow: inset 0 0 0 2px #ffffff, 0 8px 20px rgba(255, 255, 255, 0.18);
+        box-shadow: inset 0 0 0 2px #ffffff, 0 8px 20px rgba(255, 255, 255, 0.16);
     }
 
     section {
@@ -544,12 +546,26 @@
         return null;
     }
 
-    // The result is only remembered, not drawn: the page looks the same on an
-    // Intel Mac and an Apple Silicon one, and both downloads stay available.
+    // The matching build moves to the front and takes the filled blue style; the
+    // other one stays a click away, outlined. When the probe cannot tell, the
+    // page keeps its authored order.
+    function applyArchitecture(arch) {
+        if (!arch) return;
+        html.dataset.arch = arch;
+        const container = document.querySelector(".buttons");
+        const buttons = [...container.querySelectorAll(".btn")];
+        const recommended = buttons.find((button) => button.dataset.arch === arch);
+        if (!recommended) return;
+
+        buttons.forEach((button) => {
+            button.classList.toggle("secondary", button !== recommended);
+        });
+        container.prepend(recommended);
+        equalizeButtons();
+    }
+
     detectArchitecture().then((arch) => {
-        if (arch) {
-            html.dataset.arch = arch;
-        }
+        applyArchitecture(arch);
         equalizeButtons();
     });
 
