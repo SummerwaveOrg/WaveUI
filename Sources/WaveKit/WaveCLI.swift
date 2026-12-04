@@ -42,9 +42,13 @@ public enum WaveCLIError: Error, LocalizedError, Sendable {
 /// it only calls the CLI and reads the JSON added in the `uiadapt` branch.
 public struct WaveCLI: Sendable {
     public let executable: URL
+    /// Extra variables for the child process — the mirror settings read back from
+    /// the user's shell, which a GUI launched from Finder would otherwise lack.
+    public let environment: [String: String]
 
-    public init(executable: URL) {
+    public init(executable: URL, environment: [String: String] = [:]) {
         self.executable = executable
+        self.environment = environment
     }
 
     // MARK: - Typed entry points
@@ -152,10 +156,12 @@ public struct WaveCLI: Sendable {
     /// buffer — `wave status --json` for a few dozen packages already does.
     public func run(_ arguments: [String]) async throws -> WaveCommandResult {
         let executable = self.executable
+        let extra = environment
         return try await Task.detached(priority: .userInitiated) {
             let process = Process()
             process.executableURL = executable
             process.arguments = arguments
+            process.apply(extra)
 
             let stdoutPipe = Pipe()
             let stderrPipe = Pipe()
@@ -231,10 +237,12 @@ extension WaveCLI {
 
     public func stream(_ arguments: [String]) -> AsyncThrowingStream<WaveEvent, Error> {
         let executable = self.executable
+        let extra = environment
         return AsyncThrowingStream { continuation in
             let process = Process()
             process.executableURL = executable
             process.arguments = arguments
+            process.apply(extra)
 
             let stdoutPipe = Pipe()
             let stderrPipe = Pipe()
@@ -322,5 +330,13 @@ private final class StderrBox: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return text
+    }
+}
+
+private extension Process {
+    /// Merge extra variables into the inherited environment.
+    func apply(_ extra: [String: String]) {
+        guard !extra.isEmpty else { return }
+        environment = ProcessInfo.processInfo.environment.merging(extra) { _, new in new }
     }
 }

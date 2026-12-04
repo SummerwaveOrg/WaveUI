@@ -35,6 +35,12 @@ swift run WaveUI
 
 Or open `Package.swift` in Xcode and run the `WaveUI` scheme.
 
+The app looks for the CLI at `/opt/macwave/lib/wave` — never on `PATH`, where
+Wave Terminal keeps a `wave` of its own. Mirror settings live in the shell's
+startup files (`~/.zshrc`, `~/.bashrc`, `config.fish`, …), which a GUI opened
+from Finder does not inherit, so the app asks each installed shell for its
+environment in that order and keeps the `SUMMERWAVE_*` / `MACWAVE_*` keys.
+
 To build a double-clickable app — `scripts/make-app-bundle.sh` assembles
 `Summerwave.app` (bundle id `org.summerwave.WaveUI`, so the SwiftPM target name
 and the app name differ on purpose):

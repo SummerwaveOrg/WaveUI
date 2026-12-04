@@ -43,7 +43,10 @@ final class AppModel {
     var cliPath: String? { cli?.executable.path }
 
     init(cli: WaveCLI? = nil) {
-        let resolved = cli ?? (try? WaveLocator.locate())
+        let resolved = cli ?? (try? WaveLocator.locate()).map {
+            WaveCLI(executable: $0.executable,
+                    environment: ShellEnvironment.mirrorVariables())
+        }
         self.cli = resolved
         if let resolved {
             store = CatalogStore(cli: resolved)
