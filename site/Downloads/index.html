@@ -6,8 +6,11 @@
 <title>Downloads — Summerwave UI</title>
 <style>
     body {
-        background: linear-gradient(180deg, #D9EEF8 0%, #F7FBFD 55%);
-        color: #0E4C6B;
+        background:
+            radial-gradient(circle at 50% -10%, rgba(134, 219, 255, 0.28), transparent 60%),
+            linear-gradient(180deg, #0C4E7C 0%, #0A3F66 45%, #062F4C 100%);
+        background-attachment: fixed;
+        color: #EDF8FF;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         margin: 0;
         padding: 32px 20px 48px;
@@ -35,9 +38,10 @@
     }
 
     .card {
-        background: #ffffff;
+        background: rgba(134, 219, 255, 0.1);
+        border: 1px solid rgba(134, 219, 255, 0.22);
         border-radius: 18px;
-        box-shadow: 0 8px 26px rgba(10, 61, 98, 0.12);
+        backdrop-filter: blur(6px);
         padding: 20px 22px;
         width: 100%;
         max-width: 640px;
@@ -59,8 +63,8 @@
 
     .btn {
         display: inline-block;
-        background-color: #1273A8;
-        color: #ffffff;
+        background-color: #86DBFF;
+        color: #05202F;
         padding: 11px 26px;
         border-radius: 26px;
         font-weight: 600;
@@ -71,11 +75,11 @@
 
     .btn:hover {
         transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(18, 115, 168, 0.32);
+        box-shadow: 0 8px 22px rgba(125, 211, 245, 0.28);
     }
 
     a.back, footer a {
-        color: #1273A8;
+        color: #86DBFF;
         text-decoration: none;
     }
 
