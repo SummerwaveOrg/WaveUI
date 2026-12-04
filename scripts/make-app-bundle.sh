@@ -25,7 +25,7 @@ ICON_PNG="$REPO_DIR/Sources/WaveUI/Resources/SummerwaveIcon.png"
 
 CONFIG=debug
 OUT_DIR="$REPO_DIR/.build/app"
-VERSION=0.1.1
+VERSION=0.2.0
 ARCH=""
 ENV_ENTRIES=()
 
@@ -54,8 +54,15 @@ if [ ! -f "$ICON_PNG" ]; then
 fi
 
 ARCH_ARGS=()
-if [ -n "$ARCH" ]; then
-    ARCH_ARGS=(--arch "$ARCH")
+case "$ARCH" in
+    ""|universal) ;;
+    *) ARCH_ARGS=(--arch "$ARCH") ;;
+esac
+# universal: one binary that runs on both Apple Silicon and Intel. Needed by the
+# .pkg we hand to people whose Mac we know nothing about; the dmg stays per-arch
+# because it is smaller and the download page asks the user to pick.
+if [ "$ARCH" = "universal" ]; then
+    ARCH_ARGS=(--arch arm64 --arch x86_64)
 fi
 
 swift build --package-path "$REPO_DIR" -c "$CONFIG" "${ARCH_ARGS[@]}" >/dev/null
