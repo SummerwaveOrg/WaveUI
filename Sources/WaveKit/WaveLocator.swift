@@ -3,8 +3,10 @@ import Foundation
 /// Finds the `wave` executable.
 ///
 /// The installed CLI lives at `/opt/macwave/lib/wave` (there is no `bin/wave`);
-/// `wave shellenv` puts both `bin` and `lib` on PATH. We check the known location
-/// first so the app also works when launched from Finder, where PATH is minimal.
+/// `wave shellenv` puts both `bin` and `lib` on PATH. The app is macOS-only, so
+/// it looks in that absolute location instead of searching PATH — Wave Terminal
+/// ships a `wave` too, and the app must never drive that one. `WAVEUI_WAVE`
+/// overrides the path for tests.
 public enum WaveLocator {
     public static func locate() throws -> WaveCLI {
         let environment = ProcessInfo.processInfo.environment
@@ -25,22 +27,8 @@ public enum WaveLocator {
             return WaveCLI(executable: URL(fileURLWithPath: path))
         }
 
-        if let found = which("wave") {
-            return WaveCLI(executable: URL(fileURLWithPath: found))
-        }
-
+        // No PATH search on purpose: Wave Terminal installs a `wave` of its own,
+        // and updating (or asking) the wrong one would be worse than failing.
         throw WaveCLIError.notFound
-    }
-
-    private static func which(_ name: String) -> String? {
-        let searchPath = ProcessInfo.processInfo.environment["PATH"]
-            ?? "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-        for directory in searchPath.split(separator: ":") {
-            let candidate = "\(directory)/\(name)"
-            if FileManager.default.isExecutableFile(atPath: candidate) {
-                return candidate
-            }
-        }
-        return nil
     }
 }

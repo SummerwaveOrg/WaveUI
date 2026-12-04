@@ -56,6 +56,10 @@ public actor CatalogStore {
         try await cli.doctor()
     }
 
+    public func selfUpdate() async throws -> WaveCommandResult {
+        try await cli.selfUpdate()
+    }
+
     public func configuration() async throws -> String {
         try await cli.configuration()
     }

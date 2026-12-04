@@ -128,6 +128,36 @@ struct WaveCLIProcessTests {
     }
 
     @Test
+    func selfUpdateRunsTheCommandAndKeepsItsOutput() async throws {
+        // `selfupdate` prints progress rather than JSON, so the whole point is
+        // that the output survives untouched for the log in the UI.
+        let script = try makeExecutable("""
+        #!/bin/sh
+        printf '%s\\n' "argv: $*"
+        printf '%s\\n' 'downloaded summerwave 0.2.1'
+        """)
+        let result = try await WaveCLI(executable: script).selfUpdate()
+        #expect(result.succeeded)
+        #expect(result.stdout.contains("argv: selfupdate"))
+        #expect(result.stdout.contains("downloaded summerwave 0.2.1"))
+    }
+
+    @Test
+    func selfUpdateFailureKeepsTheCLIErrorText() async throws {
+        // A failed update is a result, not a thrown error: the UI shows the CLI's
+        // own message in its log instead of a bare exit status.
+        let script = try makeExecutable("""
+        #!/bin/sh
+        echo 'E_NETWORK: the self-update repository is unreachable' >&2
+        exit 4
+        """)
+        let result = try await WaveCLI(executable: script).selfUpdate()
+        #expect(!result.succeeded)
+        #expect(result.exitCode == 4)
+        #expect(result.message.contains("E_NETWORK"))
+    }
+
+    @Test
     func surfacesNonZeroExitAsError() async throws {
         let script = try makeExecutable("""
         #!/bin/sh

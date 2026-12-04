@@ -5,8 +5,9 @@ A macOS GUI for [Summerwave](https://github.com/SummerwaveOrg/Summerwave) (`wave
 
 **Status: adapted to Summerwave 0.2.0.** Installed list with kind filters, a
 full detail pane (receipt, dependencies, dependents, uninstall command),
-Upgrades, Discover from the local catalog, Doctor, Configuration (mirrors +
-index), and an install sheet that streams `--json-progress` events.
+Upgrades, Discover from the local catalog, Doctor, Configuration (mirrors,
+index, and a button that runs `wave selfupdate`), and an install sheet that
+streams `--json-progress` events.
 Bilingual UI (简体中文 / English).
 
 **Website:** <https://ui.summerwave.org> (source in `site/`, published to the

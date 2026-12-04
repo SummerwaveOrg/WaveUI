@@ -28,14 +28,25 @@ final class AppModel {
     var catalog: [String] = []
     var isLoading = false
     var errorMessage: String?
+
+    /// `wave selfupdate` state, shown on the configuration screen.
+    var isSelfUpdating = false
+    var selfUpdateOutput = ""
+    var selfUpdateFailed = false
     var lastRefresh: Date?
 
+    /// The CLI this app drives. Kept so the configuration screen can show its
+    /// absolute path: Wave Terminal ships a `wave` of its own, and the one on
+    /// PATH is not necessarily Summerwave's.
+    let cli: WaveCLI?
+
+    var cliPath: String? { cli?.executable.path }
+
     init(cli: WaveCLI? = nil) {
-        if let cli {
-            store = CatalogStore(cli: cli)
-            setupError = nil
-        } else if let located = try? WaveLocator.locate() {
-            store = CatalogStore(cli: located)
+        let resolved = cli ?? (try? WaveLocator.locate())
+        self.cli = resolved
+        if let resolved {
+            store = CatalogStore(cli: resolved)
             setupError = nil
         } else {
             store = nil
@@ -106,6 +117,40 @@ final class AppModel {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// `wave selfupdate`, then re-read the version so the screen shows the new
+    /// one without a restart.
+    func selfUpdate() async {
+        guard let cli else {
+            errorMessage = setupError
+            return
+        }
+        isSelfUpdating = true
+        selfUpdateFailed = false
+        selfUpdateOutput = ""
+        defer { isSelfUpdating = false }
+
+        do {
+            let result = try await cli.selfUpdate()
+            selfUpdateOutput = Self.selfUpdateReport(result)
+            selfUpdateFailed = !result.succeeded
+            guard result.succeeded else { return }
+            await refresh(force: true)
+        } catch {
+            selfUpdateFailed = true
+            selfUpdateOutput = error.localizedDescription
+        }
+    }
+
+    private static func selfUpdateReport(_ result: WaveCommandResult) -> String {
+        let text = [result.stdout, result.stderr]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
+        return text.isEmpty
+            ? "wave selfupdate exited with status \(result.exitCode)."
+            : text
     }
 
     func refreshIndex() async {

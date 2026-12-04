@@ -119,6 +119,13 @@ public struct WaveCLI: Sendable {
         ].joined(separator: "\n\n")
     }
 
+    /// `wave selfupdate`: downloads the build published by the project and
+    /// replaces the installed CLI in place. The CLI prints its own progress, so
+    /// the caller shows the raw output instead of decoding anything.
+    public func selfUpdate() async throws -> WaveCommandResult {
+        try await run(["selfupdate"])
+    }
+
     public func info(_ name: String) async throws -> PackageInfo {
         let result = try await run(["info", name, "--json"])
         return try decode(PackageInfo.self, from: result)

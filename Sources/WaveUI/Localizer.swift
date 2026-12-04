@@ -161,6 +161,10 @@ enum L: CaseIterable {
     case indexFresh
     case indexStale
     case refreshIndex
+    case selfUpdateTitle
+    case selfUpdateHint
+    case selfUpdateAction
+    case cliVersion
     case errNetwork
     case errTLS
     case errHTTP
@@ -343,6 +347,10 @@ final class Localizer {
             .indexFresh: "up to date",
             .indexStale: "stale",
             .refreshIndex: "Refresh index",
+            .selfUpdateTitle: "Summerwave CLI",
+            .selfUpdateHint: "Runs `wave selfupdate`: the CLI fetches the published build and replaces itself in place.",
+            .selfUpdateAction: "Update CLI",
+            .cliVersion: "Version",
             .errNetwork: "Network problem. Check the connection or proxy, then retry.",
             .errTLS: "Certificate problem. Check the mirror address or ask the administrator.",
             .errHTTP: "The server answered with an error. Retry later.",
@@ -483,6 +491,10 @@ final class Localizer {
             .indexFresh: "最新",
             .indexStale: "已过期",
             .refreshIndex: "刷新索引",
+            .selfUpdateTitle: "Summerwave 本体",
+            .selfUpdateHint: "调用 `wave selfupdate`：CLI 下载已发布的版本并就地替换自己。",
+            .selfUpdateAction: "更新本体",
+            .cliVersion: "版本",
             .errNetwork: "网络问题：检查连接或代理后重试。",
             .errTLS: "证书问题：检查镜像地址，或联系管理员换证书。",
             .errHTTP: "服务器返回错误，稍后重试。",

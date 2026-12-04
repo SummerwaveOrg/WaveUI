@@ -28,6 +28,7 @@ struct ConfigView: View {
 
                 mirrorSection
                 indexSection
+                cliSection
             }
             .padding(16)
             .frame(maxWidth: 900, alignment: .leading)
@@ -122,6 +123,64 @@ struct ConfigView: View {
                     .disabled(isRefreshingIndex)
                 }
                 .padding(.leading, 6)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// `wave selfupdate`. The path is shown next to it on purpose: Wave Terminal
+    /// installs a `wave` of its own, so it matters *which* executable updates.
+    private var cliSection: some View {
+        GroupBox(l(.selfUpdateTitle)) {
+            VStack(alignment: .leading, spacing: 8) {
+                Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
+                    GridRow {
+                        Text(l(.cliVersion)).foregroundStyle(Color.waveSecondary)
+                        Text(model.cliInfo?.version ?? "—")
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                    }
+                    GridRow {
+                        Text(l(.binary)).foregroundStyle(Color.waveSecondary)
+                        Text(model.cliPath ?? "—")
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                    }
+                }
+                .padding(6)
+
+                HStack(spacing: 10) {
+                    Button {
+                        Task { await model.selfUpdate() }
+                    } label: {
+                        Label(l(.selfUpdateAction), systemImage: "arrow.down.circle")
+                    }
+                    .disabled(model.isSelfUpdating)
+                    if model.isSelfUpdating {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                .padding(.leading, 6)
+
+                Text(l(.selfUpdateHint))
+                    .font(.caption)
+                    .foregroundStyle(Color.waveSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 6)
+
+                if !model.selfUpdateOutput.isEmpty {
+                    ScrollView {
+                        Text(model.selfUpdateOutput)
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(8)
+                    }
+                    .frame(height: 140)
+                    .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+                    .foregroundStyle(model.selfUpdateFailed ? AnyShapeStyle(.red) : AnyShapeStyle(Color.waveSecondary))
+                    .padding(.leading, 6)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
