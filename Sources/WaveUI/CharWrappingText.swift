@@ -19,9 +19,13 @@ struct CharWrappingText: NSViewRepresentable {
         field.backgroundColor = .clear
         field.isSelectable = link == nil
         field.maximumNumberOfLines = 0
-        field.lineBreakMode = .byCharWrapping
         field.cell?.wraps = true
         field.cell?.isScrollable = false
+        // Last: setting `wraps` resets the line break mode to word wrapping.
+        field.lineBreakMode = .byCharWrapping
+        // Wrapping text must not hold the window wide.
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
         apply(to: field)
         return field
     }
@@ -33,6 +37,8 @@ struct CharWrappingText: NSViewRepresentable {
     func sizeThatFits(_ proposal: ProposedViewSize,
                       nsView: NSTextField,
                       context: Context) -> CGSize? {
+        // Without a width there is nothing to wrap against; let the layout
+        // stretch the text instead of pinning a width here.
         guard let width = proposal.width, width > 0, let cell = nsView.cell else {
             return nil
         }
@@ -44,7 +50,12 @@ struct CharWrappingText: NSViewRepresentable {
 
     private func apply(to field: NSTextField) {
         let font = NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
-        var attributes: [NSAttributedString.Key: Any] = [.font: font]
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byCharWrapping
+        var attributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .paragraphStyle: paragraph,
+        ]
         attributes[.foregroundColor] = link == nil ? NSColor.labelColor : NSColor.linkColor
         if link != nil {
             attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
@@ -54,9 +65,18 @@ struct CharWrappingText: NSViewRepresentable {
     }
 }
 
-private final class CharWrappingField: NSTextField {}
+/// The string's single-line width must not become the layout's minimum width,
+/// so the field advertises no intrinsic width and only the height that the
+/// current wrapping width needs.
+private class WrappingField: NSTextField {
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric)
+    }
+}
 
-private final class LinkField: NSTextField {
+private final class CharWrappingField: WrappingField {}
+
+private final class LinkField: WrappingField {
     var link: URL?
 
     override func mouseDown(with event: NSEvent) {
