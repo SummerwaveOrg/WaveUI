@@ -97,6 +97,7 @@
         transition: transform 0.2s ease, box-shadow 0.2s ease;
         box-sizing: border-box;
         white-space: nowrap;
+        text-align: center;
     }
 
     .btn:hover {
@@ -366,10 +367,10 @@
 <p class="version">0.1.0 · macOS 26+ · Apple Silicon &amp; Intel</p>
 
 <div class="buttons">
-    <a class="btn" href="https://github.com/SummerwaveOrg/WaveUI/releases/download/v0.1.0/Summerwave-0.1.0-arm64.dmg">
+    <a class="btn" data-arch="arm64" href="https://github.com/SummerwaveOrg/WaveUI/releases/download/v0.1.0/Summerwave-0.1.0-arm64.dmg">
         <span class="en">Download for Apple Silicon</span><span class="zh">下载（Apple Silicon）</span>
     </a>
-    <a class="btn secondary" href="https://github.com/SummerwaveOrg/WaveUI/releases/download/v0.1.0/Summerwave-0.1.0-amd64.dmg">
+    <a class="btn secondary" data-arch="amd64" href="https://github.com/SummerwaveOrg/WaveUI/releases/download/v0.1.0/Summerwave-0.1.0-amd64.dmg">
         <span class="en">Download for Intel</span><span class="zh">下载（Intel）</span>
     </a>
 </div>
@@ -509,6 +510,7 @@
             button.setAttribute("aria-pressed", String(button.dataset.langSet === lang));
         });
         try { localStorage.setItem("summerwave-ui-lang", lang); } catch (e) { /* private mode */ }
+        equalizeButtons();
     }
 
     document.querySelectorAll("[data-lang-set]").forEach((button) => {
@@ -518,6 +520,57 @@
     const saved = (() => { try { return localStorage.getItem("summerwave-ui-lang"); } catch (e) { return null; } })();
     const systemPrefersChinese = (navigator.language || "").toLowerCase().startsWith("zh");
     setLang(saved || (systemPrefersChinese ? "zh" : "en"));
+
+    // Which build this Mac needs. No browser exposes the CPU directly, so:
+    // Chromium answers honestly through userAgentData, and everywhere else the
+    // WebGL renderer string is the only hint that survives — Safari reports
+    // "Apple GPU" on Apple Silicon and the Intel/AMD chip name on Intel Macs.
+    // When nothing is certain, no tag is shown rather than a wrong one.
+    async function detectArchitecture() {
+        try {
+            const data = await navigator.userAgentData?.getHighEntropyValues?.(["architecture"]);
+            if (data?.architecture === "arm") return "arm64";
+            if (data?.architecture === "x86") return "amd64";
+        } catch (error) { /* not supported, fall through */ }
+
+        try {
+            const gl = document.createElement("canvas").getContext("webgl");
+            const info = gl?.getExtension("WEBGL_debug_renderer_info");
+            const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+            if (/Apple\s?(M\d|GPU|Silicon)/i.test(renderer)) return "arm64";
+            if (/Intel|AMD|Radeon|NVIDIA/i.test(renderer)) return "amd64";
+        } catch (error) { /* no WebGL, no guess */ }
+
+        return null;
+    }
+
+    // The result is only remembered, not drawn: the page looks the same on an
+    // Intel Mac and an Apple Silicon one, and both downloads stay available.
+    detectArchitecture().then((arch) => {
+        if (arch) {
+            html.dataset.arch = arch;
+        }
+        equalizeButtons();
+    });
+
+    // Both pills take the width of the longer label. CSS cannot do this without
+    // knowing the content, so it is measured once the fonts are in.
+    function equalizeButtons() {
+        const buttons = [...document.querySelectorAll(".buttons .btn")];
+        if (!buttons.length) return;
+        buttons.forEach((button) => { button.style.width = ""; });
+        const widest = Math.max(...buttons.map((button) => button.getBoundingClientRect().width));
+        buttons.forEach((button) => { button.style.width = `${Math.ceil(widest)}px`; });
+    }
+
+    if (document.fonts?.ready) {
+        document.fonts.ready.then(equalizeButtons);
+    }
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(equalizeButtons, 150);
+    });
 
     // Copy buttons: the text comes from the neighbouring <pre>, with the shell
     // prompt stripped so what lands on the clipboard can be pasted as is.
