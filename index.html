@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Summerwave UI</title>
+<meta name="description" content="A macOS graphical interface for Summerwave (wave).">
+<style>
+    :root {
+        /* macwave.org's palette, so the two sites read as one family:
+           navy page, white text, one bright blue for everything actionable. */
+        --bg: #0A1B3F;
+        --ink: #FFFFFF;
+        --muted: #A0B0D0;
+        --accent: #4A90E2;
+        --panel: #1E2A4A;
+        --well: #0F1A30;
+        --card-line: #3A4A6A;
+    }
+
+    body {
+        background-color: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        text-align: center;
+        margin: 0;
+        padding: 32px 20px 48px;
+        box-sizing: border-box;
+    }
+
+    /* The icon sits in its own white card so it reads the same on both the
+       pale gradient and a dark system theme. */
+    .logo-wrapper {
+        background-color: #ffffff;
+        border-radius: 30px;
+        padding: 9px 12.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 25px;
+        box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+        min-height: 87.5px;
+        box-sizing: border-box;
+    }
+
+    .logo-img {
+        height: 75px;
+        width: auto;
+        display: block;
+        border-radius: 18px;
+    }
+
+    h1 {
+        font-size: 2rem;
+        margin: 0 0 6px;
+        letter-spacing: -0.01em;
+    }
+
+    .tagline {
+        font-size: 1.1rem;
+        color: var(--muted);
+        opacity: 1;
+        margin: 0 0 4px;
+        max-width: 640px;
+    }
+
+    .version {
+        font-family: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+        font-size: 0.9rem;
+        color: var(--muted);
+        opacity: 1;
+        margin: 0 0 26px;
+    }
+
+    .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+        margin-bottom: 26px;
+    }
+
+    /* One line under the pills saying where the files come from. Dimmer than
+       .version so it reads as a footnote, not as a second headline. */
+    .mirror-note {
+        font-size: 0.82rem;
+        color: var(--muted);
+        opacity: 0.8;
+        margin: -16px 0 26px;
+    }
+
+    .mirror-note a {
+        color: inherit;
+        text-decoration: underline;
+    }
+
+    /* The build that matches this Mac: white pill with blue text, the same
+       weight summerwave.org's "View On GitHub" button has. The other build
+       keeps the outline and is always the second pill. */
+    .btn {
+        display: inline-block;
+        background-color: #ffffff;
+        color: var(--bg);
+        padding: 14px 32px;
+        border-radius: 30px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 1.05rem;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        box-sizing: border-box;
+        white-space: nowrap;
+        text-align: center;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(255, 255, 255, 0.2);
+    }
+
+    .btn.secondary {
+        background-color: transparent;
+        color: #ffffff;
+        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+    }
+
+    .btn.secondary:hover {
+        box-shadow: inset 0 0 0 2px #ffffff, 0 8px 20px rgba(255, 255, 255, 0.16);
+    }
+
+    section {
+        width: 100%;
+        max-width: 760px;
+        text-align: left;
+        margin-bottom: 34px;
+    }
+
+    h2 {
+        font-size: 1.15rem;
+        margin: 0 0 12px;
+    }
+
+    p, li {
+        font-size: 1rem;
+        line-height: 1.65;
+        opacity: 0.92;
+    }
+
+    /* Links sit on navy, so they are white and underlined rather than the
+       browser's dark blue. */
+    a {
+        color: #ffffff;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        text-decoration-thickness: 1px;
+    }
+
+    a:hover {
+        text-decoration-color: var(--accent);
+    }
+
+    ol, ul {
+        padding-left: 1.3em;
+        margin: 0;
+    }
+
+    li {
+        margin-bottom: 6px;
+    }
+
+    table.support {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--panel);
+        border: 1px solid var(--card-line);
+        border-radius: 14px;
+        overflow: hidden;
+        font-size: 0.95rem;
+    }
+
+    table.support th,
+    table.support td {
+        text-align: left;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--card-line);
+        vertical-align: top;
+        line-height: 1.5;
+    }
+
+    table.support th {
+        width: 32%;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    table.support tr:last-child th,
+    table.support tr:last-child td {
+        border-bottom: 0;
+    }
+
+    table.support code {
+        font-family: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+        font-size: 0.9em;
+    }
+
+    .features {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 12px;
+        margin-top: 6px;
+    }
+
+    .feature {
+        background: var(--panel);
+        border: 1px solid var(--card-line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        backdrop-filter: blur(6px);
+    }
+
+    .feature strong {
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .feature span {
+        font-size: 0.92rem;
+        color: var(--muted);
+        opacity: 1;
+        line-height: 1.5;
+    }
+
+    footer {
+        font-size: 0.85rem;
+        color: var(--muted);
+        max-width: 760px;
+    }
+
+    footer a {
+        color: #ffffff;
+        text-decoration: underline;
+    }
+
+    /* Language switch: one document, two sets of strings. */
+    .lang-switch {
+        position: fixed;
+        top: 14px;
+        right: 16px;
+        display: flex;
+        gap: 4px;
+        background: var(--panel);
+        border: 1px solid var(--card-line);
+        border-radius: 999px;
+        padding: 4px;
+    }
+
+    .lang-switch button {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.8rem;
+        padding: 4px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+    }
+
+    .lang-switch button[aria-pressed="true"] {
+        background: var(--accent);
+        color: #FFFFFF;
+    }
+
+    html[data-lang="en"] .zh,
+    html[data-lang="zh"] .en {
+        display: none;
+    }
+
+    @media (max-width: 480px) {
+        h1 { font-size: 1.6rem; }
+        .btn { padding: 12px 22px; font-size: 1rem; }
+    }
+</style>
+</head>
+<body>
+<div class="lang-switch">
+    <button type="button" data-lang-set="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang-set="zh" aria-pressed="false">中文</button>
+</div>
+
+<div class="logo-wrapper">
+    <img class="logo-img" src="images/icon.png" alt="Summerwave">
+</div>
+
+<h1>Summerwave UI</h1>
+<p class="tagline">
+    <span class="en">Install, upgrade and look after your packages — no terminal.</span>
+    <span class="zh">装包、升级、查依赖，点几下就好。</span>
+</p>
+<p class="version">0.2.0 · macOS 26+ · Apple Silicon &amp; Intel</p>
+
+<!-- 下载走镜像站的固定文件名：那是 mirror-sync 从 GitHub Release 取的正式产物，
+     本地 dmg/ 目录里的调试构建永远不会出现在这里。GitHub Release 链接留在下面当备用。 -->
+<div class="buttons">
+    <a class="btn" data-arch="arm64" href="https://mirror.repohub.top/waveui/Downloads/Summerwave-arm64.dmg">
+        <span class="en">Download for Apple Silicon</span><span class="zh">下载（Apple Silicon）</span>
+    </a>
+    <a class="btn secondary" data-arch="amd64" href="https://mirror.repohub.top/waveui/Downloads/Summerwave-amd64.dmg">
+        <span class="en">Download for Intel</span><span class="zh">下载（Intel）</span>
+    </a>
+</div>
+<p class="mirror-note">
+    <span class="en">Mirror of the official <a href="https://github.com/SummerwaveOrg/WaveUI/releases">GitHub release</a>.</span>
+    <span class="zh">镜像自<a href="https://github.com/SummerwaveOrg/WaveUI/releases">官方 Release</a>。</span>
+</p>
+
+<section>
+    <h2><span class="en">Supported</span><span class="zh">支持范围</span></h2>
+    <table class="support">
+        <tr>
+            <th><span class="en">macOS</span><span class="zh">系统版本</span></th>
+            <td>
+                <span class="en">macOS 26.0 Tahoe or later.</span>
+                <span class="zh">macOS 26.0 Tahoe 及以上。</span>
+            </td>
+        </tr>
+        <tr>
+            <th><span class="en">Architecture</span><span class="zh">处理器</span></th>
+            <td>
+                <span class="en">Apple Silicon (<code>arm64</code>) and Intel (<code>x86_64</code>) — one image each.</span>
+                <span class="zh">Apple Silicon（<code>arm64</code>）与 Intel（<code>x86_64</code>），各一个映像。</span>
+            </td>
+        </tr>
+        <tr>
+            <th><span class="en">Summerwave</span><span class="zh">Summerwave</span></th>
+            <td>
+                <span class="en">0.2.0 or newer, installed first.</span>
+                <span class="zh">需要先装好 0.2.0 或更新的版本。</span>
+            </td>
+        </tr>
+    </table>
+</section>
+
+<section>
+    <h2><span class="en">Before you start</span><span class="zh">开始之前</span></h2>
+    <p>
+        <span class="en">Summerwave UI is a front end — it needs <a href="https://summerwave.org/#install">Summerwave</a> installed.</span>
+        <span class="zh">Summerwave UI 是界面，需要先装 <a href="https://summerwave.org/#install">Summerwave</a>。</span>
+    </p>
+</section>
+
+<section>
+    <h2><span class="en">Install</span><span class="zh">安装</span></h2>
+    <ol>
+        <li><span class="en">Download the disk image that matches your Mac.</span><span class="zh">下载对应你 Mac 的磁盘映像。</span></li>
+        <li><span class="en">Open it and drag <strong>Summerwave</strong> into <strong>Applications</strong>.</span><span class="zh">打开后把 <strong>Summerwave</strong> 拖进「应用程序」。</span></li>
+        <li><span class="en">First launch: right-click the app → <strong>Open</strong>. macOS asks once, and only once.</span><span class="zh">第一次打开：右键点 App → <strong>打开</strong>。macOS 只会问这一次。</span></li>
+    </ol>
+</section>
+
+<section>
+    <h2><span class="en">What's inside</span><span class="zh">内容</span></h2>
+    <div class="features">
+        <div class="feature">
+            <strong><span class="en">Installed</span><span class="zh">已安装</span></strong>
+            <span class="en">Size, install date, what it depends on, and a one-click uninstall.</span>
+            <span class="zh">大小、安装时间、依赖关系，一键卸载。</span>
+        </div>
+        <div class="feature">
+            <strong><span class="en">Upgrades</span><span class="zh">升级</span></strong>
+            <span class="en">Only the packages with a newer version, one at a time or all of them.</span>
+            <span class="zh">只显示真的有新版本的，可单个升级或全部升级。</span>
+        </div>
+        <div class="feature">
+            <strong><span class="en">Discover</span><span class="zh">浏览索引</span></strong>
+            <span class="en">Browse everything on offer, offline.</span>
+            <span class="zh">离线浏览能装的所有软件。</span>
+        </div>
+        <div class="feature">
+            <strong><span class="en">Install sheet</span><span class="zh">安装面板</span></strong>
+            <span class="en">Pick the options you need, watch progress live, <code>⌘↩</code> to start and <code>⌘.</code> to cancel.</span>
+            <span class="zh">需要什么勾什么，进度实时可见，<code>⌘↩</code> 开始、<code>⌘.</code> 取消。</span>
+        </div>
+        <div class="feature">
+            <strong><span class="en">Doctor &amp; Config</span><span class="zh">诊断与配置</span></strong>
+            <span class="en">Find broken installs, and see which mirror and index the app is using.</span>
+            <span class="zh">检查安装是否有问题，看清正在用哪个镜像和索引。</span>
+        </div>
+        <div class="feature">
+            <strong><span class="en">Bilingual</span><span class="zh">中英双语</span></strong>
+            <span class="en">简体中文 / English, switchable in the sidebar.</span>
+            <span class="zh">简体中文 / English，侧边栏随时切换。</span>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <p>
+        <a href="https://github.com/SummerwaveOrg/WaveUI">GitHub</a> ·
+        <a href="https://github.com/SummerwaveOrg/WaveUI/releases">Releases</a> ·
+        <a href="https://summerwave.org">summerwave.org</a>
+    </p>
+    <p>AGPL-3.0. Visual design inspired by <a href="https://github.com/Homebrew/BrewUI">Homebrew BrewUI</a>; no BrewUI code is used.</p>
+</footer>
+
+<script>
+    // Language switch, remembered per browser.
+    const html = document.documentElement;
+
+    function setLang(lang) {
+        html.dataset.lang = lang;
+        html.lang = lang === "zh" ? "zh-Hans" : "en";
+        document.querySelectorAll("[data-lang-set]").forEach((button) => {
+            button.setAttribute("aria-pressed", String(button.dataset.langSet === lang));
+        });
+        try { localStorage.setItem("summerwave-ui-lang", lang); } catch (e) { /* private mode */ }
+        equalizeButtons();
+    }
+
+    // Both pills take the width of the longer label. CSS cannot do this without
+    // knowing the content, so it is measured once the fonts are in.
+    function equalizeButtons() {
+        const buttons = [...document.querySelectorAll(".buttons .btn")];
+        if (!buttons.length) return;
+        buttons.forEach((button) => { button.style.width = ""; });
+        const widest = Math.max(...buttons.map((button) => button.getBoundingClientRect().width));
+        buttons.forEach((button) => { button.style.width = `${Math.ceil(widest)}px`; });
+    }
+
+    // Which build this Mac needs. No browser exposes the CPU directly, so:
+    // Chromium answers honestly through userAgentData, and everywhere else the
+    // WebGL renderer string is the only hint that survives — Safari reports
+    // "Apple GPU" on Apple Silicon and the chip name on Intel Macs.
+    async function detectArchitecture() {
+        try {
+            const data = await navigator.userAgentData?.getHighEntropyValues?.(["architecture"]);
+            if (data?.architecture === "arm") return "arm64";
+            if (data?.architecture === "x86") return "amd64";
+        } catch (error) { /* not supported, fall through */ }
+
+        try {
+            const gl = document.createElement("canvas").getContext("webgl");
+            const info = gl?.getExtension("WEBGL_debug_renderer_info");
+            const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+            if (/Apple\s?(M\d|GPU|Silicon)/i.test(renderer)) return "arm64";
+            if (/Intel|AMD|Radeon|NVIDIA/i.test(renderer)) return "amd64";
+        } catch (error) { /* no WebGL, no guess */ }
+
+        return null;
+    }
+
+    // The matching build moves to the front and takes the white pill; the other
+    // one stays a click away, outlined. When the probe cannot tell, the page
+    // keeps its authored order.
+    function applyArchitecture(arch) {
+        if (!arch) return;
+        html.dataset.arch = arch;
+        const container = document.querySelector(".buttons");
+        const buttons = [...container.querySelectorAll(".btn")];
+        const recommended = buttons.find((button) => button.dataset.arch === arch);
+        if (!recommended) return;
+
+        buttons.forEach((button) => {
+            button.classList.toggle("secondary", button !== recommended);
+        });
+        container.prepend(recommended);
+        equalizeButtons();
+    }
+
+    document.querySelectorAll("[data-lang-set]").forEach((button) => {
+        button.addEventListener("click", () => setLang(button.dataset.langSet));
+    });
+
+    const saved = (() => { try { return localStorage.getItem("summerwave-ui-lang"); } catch (e) { return null; } })();
+    const systemPrefersChinese = (navigator.language || "").toLowerCase().startsWith("zh");
+    setLang(saved || (systemPrefersChinese ? "zh" : "en"));
+
+    detectArchitecture().then((arch) => {
+        applyArchitecture(arch);
+        equalizeButtons();
+    });
+
+    if (document.fonts?.ready) {
+        document.fonts.ready.then(equalizeButtons);
+    }
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(equalizeButtons, 150);
+    });
+</script>
+</body>
+</html>
