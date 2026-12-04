@@ -135,6 +135,19 @@
         opacity: 0.92;
     }
 
+    /* Links sit on navy, so they are white and underlined rather than the
+       browser's dark blue. */
+    a {
+        color: #ffffff;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        text-decoration-thickness: 1px;
+    }
+
+    a:hover {
+        text-decoration-color: var(--accent);
+    }
+
     ol, ul {
         padding-left: 1.3em;
         margin: 0;
@@ -142,101 +155,6 @@
 
     li {
         margin-bottom: 6px;
-    }
-
-    /* Command blocks: the copy button is positioned inside the box, and the
-       code gets extra right padding so long lines never slide under it. */
-    .code-container {
-        position: relative;
-        margin: 14px 0 0;
-    }
-
-    pre {
-        background-color: var(--well);
-        border: 1px solid var(--card-line);
-        border-radius: 12px;
-        padding: 16px 64px 16px 18px;
-        overflow-x: auto;
-        color: var(--ink);
-        font-family: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
-        font-size: 0.88rem;
-        white-space: pre-wrap;
-        word-break: break-all;
-        text-align: left;
-        margin: 0;
-    }
-
-    /* Copy button: two offset squares, filled when the text is on the
-       clipboard. Same control as the Elysia site. */
-    .copy-btn {
-        position: absolute;
-        top: 12px;
-        right: 12px;
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        padding: 6px;
-        border-radius: 6px;
-        transition: background 0.2s ease;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .copy-btn:hover {
-        background-color: rgba(255, 255, 255, 0.08);
-    }
-
-    .copy-icon {
-        position: relative;
-        width: 18px;
-        height: 18px;
-    }
-
-    .square-back {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 14px;
-        height: 14px;
-        border: 1.5px solid var(--muted);
-        border-radius: 2px;
-        opacity: 0.7;
-        transition: all 0.2s ease;
-    }
-
-    .square-front {
-        position: absolute;
-        bottom: 0;
-        right: 0;
-        width: 14px;
-        height: 14px;
-        border: 1.5px solid var(--muted);
-        border-radius: 2px;
-        background-color: var(--panel);
-        transition: all 0.2s ease;
-        transform: translate(-4.5px, -4.5px);
-    }
-
-    .copy-btn:hover .square-back,
-    .copy-btn:hover .square-front {
-        border-color: #ffffff;
-    }
-
-    .copy-btn.copied .square-back,
-    .copy-btn.copied .square-front {
-        background-color: #ffffff;
-        border-color: transparent;
-        opacity: 1;
-    }
-
-    .code-container.has-copy-btn pre {
-        padding-right: 70px;
-    }
-
-    .code-dollar {
-        color: #ffffff;
-        font-weight: bold;
     }
 
     table.support {
@@ -308,8 +226,8 @@
     }
 
     footer a {
-        color: var(--accent);
-        text-decoration: none;
+        color: #ffffff;
+        text-decoration: underline;
     }
 
     /* Language switch: one document, two sets of strings. */
@@ -363,8 +281,8 @@
 
 <h1>Summerwave UI</h1>
 <p class="tagline">
-    <span class="en">The graphical interface for <code>wave</code> — install, upgrade and inspect your packages without the terminal.</span>
-    <span class="zh">Summerwave（<code>wave</code>）的图形界面 —— 装包、升级、查依赖，不必再开终端。</span>
+    <span class="en">Install, upgrade and look after your packages — no terminal.</span>
+    <span class="zh">装包、升级、查依赖，点几下就好。</span>
 </p>
 <p class="version">0.1.0 · macOS 26+ · Apple Silicon &amp; Intel</p>
 
@@ -395,24 +313,10 @@
             </td>
         </tr>
         <tr>
-            <th><span class="en">Summerwave CLI</span><span class="zh">Summerwave CLI</span></th>
+            <th><span class="en">Summerwave</span><span class="zh">Summerwave</span></th>
             <td>
-                <span class="en">0.2.0 or newer, installed at <code>/opt/macwave</code>. Needs <code>version --json</code>, <code>catalog --json</code>, <code>outdated --json</code>, <code>status --json</code> and <code>--json-progress</code>.</span>
-                <span class="zh">0.2.0 或更新，装在 <code>/opt/macwave</code>。需要 <code>version --json</code>、<code>catalog --json</code>、<code>outdated --json</code>、<code>status --json</code> 与 <code>--json-progress</code>。</span>
-            </td>
-        </tr>
-        <tr>
-            <th><span class="en">Signature</span><span class="zh">签名状态</span></th>
-            <td>
-                <span class="en">Ad-hoc signed, <strong>not notarized</strong> — the first launch needs a right-click → Open.</span>
-                <span class="zh">临时签名，<strong>未公证</strong> —— 首次启动需右键 → 打开。</span>
-            </td>
-        </tr>
-        <tr>
-            <th><span class="en">Other dependencies</span><span class="zh">其它依赖</span></th>
-            <td>
-                <span class="en">None: every operation is an argument list handed to <code>wave</code>.</span>
-                <span class="zh">无：所有操作都只是拼一个参数表交给 <code>wave</code>。</span>
+                <span class="en">0.2.0 or newer, installed first.</span>
+                <span class="zh">需要先装好 0.2.0 或更新的版本。</span>
             </td>
         </tr>
     </table>
@@ -421,18 +325,9 @@
 <section>
     <h2><span class="en">Before you start</span><span class="zh">开始之前</span></h2>
     <p>
-        <span class="en">Summerwave UI is a front end: it drives the <code>wave</code> command and reads its JSON. Install the CLI first (0.2.0 or newer).</span>
-        <span class="zh">Summerwave UI 只是前端：所有操作都交给 <code>wave</code>，再读它的 JSON。请先装好 CLI（0.2.0 或更新）。</span>
+        <span class="en">Summerwave UI is a front end — it needs <a href="https://summerwave.org">Summerwave</a> installed.</span>
+        <span class="zh">Summerwave UI 是界面，需要先装 <a href="https://summerwave.org">Summerwave</a>。</span>
     </p>
-    <div class="code-container has-copy-btn">
-        <button class="copy-btn" onclick="copyCode(this)" aria-label="Copy">
-            <div class="copy-icon">
-                <div class="square-back"></div>
-                <div class="square-front"></div>
-            </div>
-        </button>
-        <pre><span class="code-dollar">$</span> curl -fsSL https://github.com/SummerwaveOrg/Summerwave/releases/latest/download/install.sh -o install.sh && /bin/bash install.sh</pre>
-    </div>
 </section>
 
 <section>
@@ -440,50 +335,37 @@
     <ol>
         <li><span class="en">Download the disk image that matches your Mac.</span><span class="zh">下载对应你 Mac 的磁盘映像。</span></li>
         <li><span class="en">Open it and drag <strong>Summerwave</strong> into <strong>Applications</strong>.</span><span class="zh">打开后把 <strong>Summerwave</strong> 拖进「应用程序」。</span></li>
-        <li><span class="en">First launch: right-click the app → <strong>Open</strong>. The build is signed ad-hoc and not notarized, so macOS asks once.</span><span class="zh">第一次启动：右键点 App → <strong>打开</strong>。这个包只是临时签名、没有公证，macOS 会问一次。</span></li>
+        <li><span class="en">First launch: right-click the app → <strong>Open</strong>. macOS asks once, and only once.</span><span class="zh">第一次打开：右键点 App → <strong>打开</strong>。macOS 只会问这一次。</span></li>
     </ol>
-    <p style="margin-top:12px">
-        <span class="en">If macOS still refuses, remove the quarantine flag:</span>
-        <span class="zh">如果 macOS 仍然拒绝，去掉隔离标记：</span>
-    </p>
-    <div class="code-container has-copy-btn">
-        <button class="copy-btn" onclick="copyCode(this)" aria-label="Copy">
-            <div class="copy-icon">
-                <div class="square-back"></div>
-                <div class="square-front"></div>
-            </div>
-        </button>
-        <pre><span class="code-dollar">$</span> xattr -dr com.apple.quarantine /Applications/Summerwave.app</pre>
-    </div>
 </section>
 
 <section>
-    <h2><span class="en">What's inside</span><span class="zh">里面有什么</span></h2>
+    <h2><span class="en">What's inside</span><span class="zh">内容</span></h2>
     <div class="features">
         <div class="feature">
             <strong><span class="en">Installed</span><span class="zh">已安装</span></strong>
-            <span class="en">Kind badges, size, install date and reason, dependencies and dependents, the uninstall command.</span>
-            <span class="zh">软件包/依赖标签、大小、安装日期与原因、依赖与被依赖、可复制的卸载命令。</span>
+            <span class="en">Size, install date, what it depends on, and a one-click uninstall.</span>
+            <span class="zh">大小、安装时间、依赖关系，一键卸载。</span>
         </div>
         <div class="feature">
             <strong><span class="en">Upgrades</span><span class="zh">升级</span></strong>
-            <span class="en">Only what the index says is newer, one package at a time or all of them.</span>
-            <span class="zh">只列索引里确实更新了的包，可单个升级或全部升级。</span>
+            <span class="en">Only the packages with a newer version, one at a time or all of them.</span>
+            <span class="zh">只显示真的有新版本的，可单个升级或全部升级。</span>
         </div>
         <div class="feature">
             <strong><span class="en">Discover</span><span class="zh">浏览索引</span></strong>
-            <span class="en">Search the local index snapshot without hitting the network.</span>
-            <span class="zh">搜索本地索引快照，不联网。</span>
+            <span class="en">Browse everything on offer, offline.</span>
+            <span class="zh">离线浏览能装的所有软件。</span>
         </div>
         <div class="feature">
             <strong><span class="en">Install sheet</span><span class="zh">安装面板</span></strong>
-            <span class="en">Every useful flag, a live event log, <code>⌘↩</code> to start, <code>⌘.</code> to cancel, copy-error button.</span>
-            <span class="zh">常用参数、实时日志、<code>⌘↩</code> 开始、<code>⌘.</code> 取消、一键复制报错。</span>
+            <span class="en">Pick the options you need, watch progress live, <code>⌘↩</code> to start and <code>⌘.</code> to cancel.</span>
+            <span class="zh">需要什么勾什么，进度实时可见，<code>⌘↩</code> 开始、<code>⌘.</code> 取消。</span>
         </div>
         <div class="feature">
             <strong><span class="en">Doctor &amp; Config</span><span class="zh">诊断与配置</span></strong>
-            <span class="en">The same checks as <code>wave doctor</code>, plus mirrors and index state.</span>
-            <span class="zh">与 <code>wave doctor</code> 相同的检查，以及镜像与索引状态。</span>
+            <span class="en">Find broken installs, and see which mirror and index the app is using.</span>
+            <span class="zh">检查安装是否有问题，看清正在用哪个镜像和索引。</span>
         </div>
         <div class="feature">
             <strong><span class="en">Bilingual</span><span class="zh">中英双语</span></strong>
@@ -505,6 +387,7 @@
 <script>
     // Language switch, remembered per browser.
     const html = document.documentElement;
+
     function setLang(lang) {
         html.dataset.lang = lang;
         html.lang = lang === "zh" ? "zh-Hans" : "en";
@@ -515,19 +398,20 @@
         equalizeButtons();
     }
 
-    document.querySelectorAll("[data-lang-set]").forEach((button) => {
-        button.addEventListener("click", () => setLang(button.dataset.langSet));
-    });
-
-    const saved = (() => { try { return localStorage.getItem("summerwave-ui-lang"); } catch (e) { return null; } })();
-    const systemPrefersChinese = (navigator.language || "").toLowerCase().startsWith("zh");
-    setLang(saved || (systemPrefersChinese ? "zh" : "en"));
+    // Both pills take the width of the longer label. CSS cannot do this without
+    // knowing the content, so it is measured once the fonts are in.
+    function equalizeButtons() {
+        const buttons = [...document.querySelectorAll(".buttons .btn")];
+        if (!buttons.length) return;
+        buttons.forEach((button) => { button.style.width = ""; });
+        const widest = Math.max(...buttons.map((button) => button.getBoundingClientRect().width));
+        buttons.forEach((button) => { button.style.width = `${Math.ceil(widest)}px`; });
+    }
 
     // Which build this Mac needs. No browser exposes the CPU directly, so:
     // Chromium answers honestly through userAgentData, and everywhere else the
     // WebGL renderer string is the only hint that survives — Safari reports
-    // "Apple GPU" on Apple Silicon and the Intel/AMD chip name on Intel Macs.
-    // When nothing is certain, no tag is shown rather than a wrong one.
+    // "Apple GPU" on Apple Silicon and the chip name on Intel Macs.
     async function detectArchitecture() {
         try {
             const data = await navigator.userAgentData?.getHighEntropyValues?.(["architecture"]);
@@ -546,9 +430,9 @@
         return null;
     }
 
-    // The matching build moves to the front and takes the filled blue style; the
-    // other one stays a click away, outlined. When the probe cannot tell, the
-    // page keeps its authored order.
+    // The matching build moves to the front and takes the white pill; the other
+    // one stays a click away, outlined. When the probe cannot tell, the page
+    // keeps its authored order.
     function applyArchitecture(arch) {
         if (!arch) return;
         html.dataset.arch = arch;
@@ -564,20 +448,18 @@
         equalizeButtons();
     }
 
+    document.querySelectorAll("[data-lang-set]").forEach((button) => {
+        button.addEventListener("click", () => setLang(button.dataset.langSet));
+    });
+
+    const saved = (() => { try { return localStorage.getItem("summerwave-ui-lang"); } catch (e) { return null; } })();
+    const systemPrefersChinese = (navigator.language || "").toLowerCase().startsWith("zh");
+    setLang(saved || (systemPrefersChinese ? "zh" : "en"));
+
     detectArchitecture().then((arch) => {
         applyArchitecture(arch);
         equalizeButtons();
     });
-
-    // Both pills take the width of the longer label. CSS cannot do this without
-    // knowing the content, so it is measured once the fonts are in.
-    function equalizeButtons() {
-        const buttons = [...document.querySelectorAll(".buttons .btn")];
-        if (!buttons.length) return;
-        buttons.forEach((button) => { button.style.width = ""; });
-        const widest = Math.max(...buttons.map((button) => button.getBoundingClientRect().width));
-        buttons.forEach((button) => { button.style.width = `${Math.ceil(widest)}px`; });
-    }
 
     if (document.fonts?.ready) {
         document.fonts.ready.then(equalizeButtons);
@@ -587,18 +469,6 @@
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(equalizeButtons, 150);
     });
-
-    // Copy buttons: the text comes from the neighbouring <pre>, with the shell
-    // prompt stripped so what lands on the clipboard can be pasted as is.
-    function copyCode(button) {
-        const pre = button.parentElement.querySelector("pre");
-        if (!pre) return;
-        const text = pre.textContent.replace(/^\$\s/gm, "");
-        navigator.clipboard.writeText(text).then(() => {
-            button.classList.add("copied");
-            setTimeout(() => { button.classList.remove("copied"); }, 2000);
-        }).catch((error) => console.error("Failed to copy text: ", error));
-    }
 </script>
 </body>
 </html>
