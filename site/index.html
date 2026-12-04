@@ -84,6 +84,20 @@
         margin-bottom: 26px;
     }
 
+    /* One line under the pills saying where the files come from. Dimmer than
+       .version so it reads as a footnote, not as a second headline. */
+    .mirror-note {
+        font-size: 0.82rem;
+        color: var(--muted);
+        opacity: 0.8;
+        margin: -16px 0 26px;
+    }
+
+    .mirror-note a {
+        color: inherit;
+        text-decoration: underline;
+    }
+
     /* The build that matches this Mac: white pill with blue text, the same
        weight summerwave.org's "View On GitHub" button has. The other build
        keeps the outline and is always the second pill. */
@@ -286,14 +300,20 @@
 </p>
 <p class="version">0.1.1 · macOS 26+ · Apple Silicon &amp; Intel</p>
 
+<!-- 下载走镜像站的固定文件名：那是 mirror-sync 从 GitHub Release 取的正式产物，
+     本地 dmg/ 目录里的调试构建永远不会出现在这里。GitHub Release 链接留在下面当备用。 -->
 <div class="buttons">
-    <a class="btn" data-arch="arm64" href="https://github.com/SummerwaveOrg/WaveUI/releases/download/v0.1.1/Summerwave-0.1.1-arm64.dmg">
+    <a class="btn" data-arch="arm64" href="https://mirror.repohub.top/waveui/Downloads/Summerwave-arm64.dmg">
         <span class="en">Download for Apple Silicon</span><span class="zh">下载（Apple Silicon）</span>
     </a>
-    <a class="btn secondary" data-arch="amd64" href="https://github.com/SummerwaveOrg/WaveUI/releases/download/v0.1.1/Summerwave-0.1.1-amd64.dmg">
+    <a class="btn secondary" data-arch="amd64" href="https://mirror.repohub.top/waveui/Downloads/Summerwave-amd64.dmg">
         <span class="en">Download for Intel</span><span class="zh">下载（Intel）</span>
     </a>
 </div>
+<p class="mirror-note">
+    <span class="en">Mirror of the official <a href="https://github.com/SummerwaveOrg/WaveUI/releases">GitHub release</a>.</span>
+    <span class="zh">镜像自<a href="https://github.com/SummerwaveOrg/WaveUI/releases">官方 Release</a>。</span>
+</p>
 
 <section>
     <h2><span class="en">Supported</span><span class="zh">支持范围</span></h2>

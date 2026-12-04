@@ -10,7 +10,10 @@ index), and an install sheet that streams `--json-progress` events.
 Bilingual UI (简体中文 / English).
 
 **Website:** <https://ui.summerwave.org> (source in `site/`, published to the
-`gh-pages` branch) · **Downloads:** <https://github.com/SummerwaveOrg/WaveUI/releases>
+`gh-pages` branch) · **Mirror:** <https://mirror.repohub.top/waveui/> ·
+**Downloads:** the mirror serves the official release disk images under
+`waveui/Downloads/` (copied from the GitHub release by the mirror sync, never
+from the local `dmg/` build output)
 
 ## Requirements
 
