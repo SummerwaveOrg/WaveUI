@@ -23,7 +23,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
 APP_NAME="Summerwave"
 
-VERSION=0.1.0
+VERSION=0.1.1
 TARGETS=()
 while [ "$#" -gt 0 ]; do
     case "$1" in

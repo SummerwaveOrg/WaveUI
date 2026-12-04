@@ -25,7 +25,7 @@ ICON_PNG="$REPO_DIR/Sources/WaveUI/Resources/SummerwaveIcon.png"
 
 CONFIG=debug
 OUT_DIR="$REPO_DIR/.build/app"
-VERSION=0.1.0
+VERSION=0.1.1
 ARCH=""
 ENV_ENTRIES=()
 
