@@ -11,6 +11,12 @@ struct PackageDetailView: View {
     @State private var info: PackageInfo?
     @State private var infoError: String?
     @State private var copied = false
+    @State private var valueColumnFrame = CGRect.null
+
+    static let valueColumnSpace = "detailValueColumn"
+    /// Every side of the value card is inset by this much, so the text sits the
+    /// same distance from the top, bottom and side edges.
+    static let valueInset: CGFloat = 10
 
     private var installed: InstalledDetail? {
         model.status?.package(named: packageName)
@@ -82,7 +88,41 @@ struct PackageDetailView: View {
     // MARK: - Details
 
     private var detailsSection: some View {
-        GroupBox(l(.details)) {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(l(.details))
+                .font(.headline)
+            detailsGrid
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.gray.opacity(0.07),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.gray.opacity(0.22), lineWidth: 1)
+        }
+    }
+
+    /// The values column is monospaced and sits on its own warm-grey card; the
+    /// labels stay outside it. Each value cell carries its own inset, so the
+    /// card can be drawn from the measured cell frames and the text keeps the
+    /// same distance from every edge, even when a value wraps.
+    private var detailsGrid: some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.waveWarmGrey.opacity(0.10))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Color.waveWarmGrey.opacity(0.55), lineWidth: 1)
+                }
+                .frame(width: valueColumnFrame.width,
+                       height: valueColumnFrame.height + Self.valueInset * 2)
+                .offset(x: valueColumnFrame.minX,
+                        y: valueColumnFrame.minY - Self.valueInset)
+                .opacity(valueColumnFrame.isEmpty ? 0 : 1)
+                .allowsHitTesting(false)
+
             Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
                 if let installed {
                     row(l(.installedLabel), "\(installed.name) \(installed.version)")
@@ -110,20 +150,28 @@ struct PackageDetailView: View {
                 if let license = info?.license, !license.isEmpty {
                     GridRow {
                         Text(l(.license)).foregroundStyle(Color.waveSecondary)
-                        Text(license)
-                            .textSelection(.enabled)
-                            .fixedSize(horizontal: false, vertical: true)
+                        valueCell(license)
                     }
                 }
                 if let homepage = info?.homepage, let url = URL(string: homepage) {
                     GridRow {
                         Text(l(.homepage)).foregroundStyle(Color.waveSecondary)
-                        Link(homepage, destination: url).lineLimit(1)
+                        Link(destination: url) {
+                            Text(homepage)
+                                .font(.body.monospaced())
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, Self.valueInset)
+                        }
+                        .measureValueColumn()
                     }
                 }
             }
-            .padding(8)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .coordinateSpace(name: Self.valueColumnSpace)
+        .onPreferenceChange(ValueColumnFrames.self) { frames in
+            valueColumnFrame = frames.reduce(CGRect.null) { $0.union($1) }
         }
     }
 
@@ -217,8 +265,18 @@ struct PackageDetailView: View {
     private func row(_ label: String, _ value: String) -> some View {
         GridRow {
             Text(label).foregroundStyle(Color.waveSecondary)
-            Text(value).textSelection(.enabled)
+            valueCell(value)
         }
+    }
+
+    private func valueCell(_ value: String) -> some View {
+        Text(value)
+            .font(.body.monospaced())
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Self.valueInset)
+            .measureValueColumn()
     }
 
     private func loadInfo() async {
@@ -226,5 +284,26 @@ struct PackageDetailView: View {
         case let .success(value): info = value
         case let .failure(error): infoError = error.localizedDescription
         }
+    }
+}
+
+/// Collects the bounds of the monospaced value cells so one card can be drawn
+/// behind all of them.
+private struct ValueColumnFrames: PreferenceKey {
+    static let defaultValue: [CGRect] = []
+
+    static func reduce(value: inout [CGRect], nextValue: () -> [CGRect]) {
+        value += nextValue()
+    }
+}
+
+private extension View {
+    func measureValueColumn() -> some View {
+        background(GeometryReader { proxy in
+            Color.clear.preference(
+                key: ValueColumnFrames.self,
+                value: [proxy.frame(in: .named(PackageDetailView.valueColumnSpace))]
+            )
+        })
     }
 }

@@ -17,6 +17,10 @@ extension Color {
     /// distinct from both the amber flags and the blue subcommand.
     static let wavePackageName = Color(red: 0.28, green: 0.60, blue: 0.14)
 
+    /// A warm grey for the box around a detail section: the hue is nudged
+    /// towards yellow so it reads as paper next to the cool system greys.
+    static let waveWarmGrey = Color(red: 0.72, green: 0.68, blue: 0.58)
+
     /// Sky blue for dependency rows: softer than `.blue`, so it stays clearly
     /// subordinate to the orange package boxes.
     static let waveDependencyBlue = Color(red: 0.35, green: 0.64, blue: 0.95)
