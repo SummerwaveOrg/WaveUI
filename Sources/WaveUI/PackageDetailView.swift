@@ -156,14 +156,10 @@ struct PackageDetailView: View {
                 if let homepage = info?.homepage, let url = URL(string: homepage) {
                     GridRow {
                         Text(l(.homepage)).foregroundStyle(Color.waveSecondary)
-                        Link(destination: url) {
-                            Text(homepage)
-                                .font(.body.monospaced())
-                                .multilineTextAlignment(.leading)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, Self.valueInset)
-                        }
-                        .measureValueColumn()
+                        CharWrappingText(text: homepage, link: url)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, Self.valueInset)
+                            .measureValueColumn()
                     }
                 }
             }
@@ -270,10 +266,7 @@ struct PackageDetailView: View {
     }
 
     private func valueCell(_ value: String) -> some View {
-        Text(value)
-            .font(.body.monospaced())
-            .textSelection(.enabled)
-            .fixedSize(horizontal: false, vertical: true)
+        CharWrappingText(text: value)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Self.valueInset)
             .measureValueColumn()
