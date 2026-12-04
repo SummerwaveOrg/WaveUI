@@ -7,22 +7,16 @@
 <meta name="description" content="A macOS graphical interface for Summerwave (wave).">
 <style>
     :root {
-        /* Deep-to-darker: the page sits in the ocean and the text is the foam. */
-        --bg-top: #0C4E7C;
-        --bg-mid: #0A3F66;
-        --bg-bottom: #062F4C;
-        --ink: #EDF8FF;
-        --deep: #0A3F66;
-        --accent: #86DBFF;
-        --card: rgba(134, 219, 255, 0.1);
-        --card-line: rgba(134, 219, 255, 0.22);
+        /* One colour: the page is a single deep blue, everything else is that
+           colour over or under white. No second hue, no gradient. */
+        --bg: #0A3F66;
+        --ink: #FFFFFF;
+        --card: rgba(255, 255, 255, 0.07);
+        --card-line: rgba(255, 255, 255, 0.16);
     }
 
     body {
-        background:
-            radial-gradient(circle at 50% -10%, rgba(134, 219, 255, 0.28), transparent 60%),
-            linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-bottom) 100%);
-        background-attachment: fixed;
+        background-color: var(--bg);
         color: var(--ink);
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         display: flex;
@@ -87,8 +81,8 @@
 
     .btn {
         display: inline-block;
-        background-color: var(--accent);
-        color: #05202F;
+        background-color: #FFFFFF;
+        color: var(--bg);
         padding: 14px 32px;
         border-radius: 30px;
         text-decoration: none;
@@ -101,17 +95,17 @@
 
     .btn:hover {
         transform: translateY(-2px);
-        box-shadow: 0 8px 22px rgba(125, 211, 245, 0.28);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
     }
 
     .btn.secondary {
         background-color: transparent;
-        color: var(--accent);
-        box-shadow: inset 0 0 0 2px var(--accent);
+        color: #FFFFFF;
+        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
     }
 
     .btn.secondary:hover {
-        box-shadow: inset 0 0 0 2px var(--accent), 0 8px 22px rgba(125, 211, 245, 0.2);
+        box-shadow: inset 0 0 0 2px #FFFFFF, 0 8px 22px rgba(0, 0, 0, 0.3);
     }
 
     section {
@@ -149,7 +143,7 @@
     }
 
     pre {
-        background-color: rgba(4, 26, 42, 0.55);
+        background-color: rgba(0, 0, 0, 0.18);
         border: 1px solid var(--card-line);
         border-radius: 12px;
         padding: 16px 64px 16px 18px;
@@ -181,7 +175,7 @@
     }
 
     .copy-btn:hover {
-        background-color: rgba(134, 219, 255, 0.14);
+        background-color: rgba(255, 255, 255, 0.1);
     }
 
     .copy-icon {
@@ -196,7 +190,7 @@
         left: 0;
         width: 14px;
         height: 14px;
-        border: 1.5px solid #9fc4dc;
+        border: 1.5px solid rgba(255, 255, 255, 0.7);
         border-radius: 2px;
         opacity: 0.7;
         transition: all 0.2s ease;
@@ -208,9 +202,9 @@
         right: 0;
         width: 14px;
         height: 14px;
-        border: 1.5px solid #9fc4dc;
+        border: 1.5px solid rgba(255, 255, 255, 0.7);
         border-radius: 2px;
-        background-color: rgba(11, 58, 87, 0.45);
+        background-color: rgba(10, 63, 102, 0.6);
         transition: all 0.2s ease;
         transform: translate(-4.5px, -4.5px);
     }
@@ -304,8 +298,9 @@
     }
 
     footer a {
-        color: var(--accent);
-        text-decoration: none;
+        color: #FFFFFF;
+        text-decoration: underline;
+        text-underline-offset: 2px;
     }
 
     /* Language switch: one document, two sets of strings. */
@@ -315,17 +310,16 @@
         right: 16px;
         display: flex;
         gap: 4px;
-        background: rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.09);
         border: 1px solid var(--card-line);
         border-radius: 999px;
         padding: 4px;
-        backdrop-filter: blur(10px);
     }
 
     .lang-switch button {
         border: 0;
         background: transparent;
-        color: var(--accent);
+        color: #FFFFFF;
         font-size: 0.8rem;
         padding: 4px 12px;
         border-radius: 999px;
@@ -333,8 +327,8 @@
     }
 
     .lang-switch button[aria-pressed="true"] {
-        background: var(--accent);
-        color: #05202F;
+        background: #FFFFFF;
+        color: var(--bg);
     }
 
     html[data-lang="en"] .zh,
