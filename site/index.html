@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Summerwave UI</title>
+<meta name="description" content="A macOS graphical interface for Summerwave (wave).">
+<style>
+    :root {
+        --deep: #0A3D62;
+        --ink: #0E4C6B;
+        --accent: #1273A8;
+        --pale: #E8F4FA;
+        --sand: #F7FBFD;
+    }
+
+    body {
+        background: linear-gradient(180deg, #D9EEF8 0%, var(--sand) 55%);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        text-align: center;
+        margin: 0;
+        padding: 32px 20px 48px;
+        box-sizing: border-box;
+    }
+
+    /* The icon sits in its own white card so it reads the same on both the
+       pale gradient and a dark system theme. */
+    .logo-wrapper {
+        background-color: #ffffff;
+        border-radius: 30px;
+        padding: 9px 12.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 25px;
+        box-shadow: 0 10px 30px rgba(10, 61, 98, 0.18);
+        min-height: 87.5px;
+        box-sizing: border-box;
+    }
+
+    .logo-img {
+        height: 75px;
+        width: auto;
+        display: block;
+        border-radius: 18px;
+    }
+
+    h1 {
+        font-size: 2rem;
+        margin: 0 0 6px;
+        letter-spacing: -0.01em;
+    }
+
+    .tagline {
+        font-size: 1.1rem;
+        opacity: 0.85;
+        margin: 0 0 4px;
+        max-width: 640px;
+    }
+
+    .version {
+        font-family: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+        font-size: 0.9rem;
+        opacity: 0.7;
+        margin: 0 0 26px;
+    }
+
+    .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+        margin-bottom: 26px;
+    }
+
+    .btn {
+        display: inline-block;
+        background-color: var(--accent);
+        color: #ffffff;
+        padding: 14px 32px;
+        border-radius: 30px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 1.05rem;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        box-sizing: border-box;
+        white-space: nowrap;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(18, 115, 168, 0.35);
+    }
+
+    .btn.secondary {
+        background-color: transparent;
+        color: var(--accent);
+        box-shadow: inset 0 0 0 2px var(--accent);
+    }
+
+    section {
+        width: 100%;
+        max-width: 760px;
+        text-align: left;
+        margin-bottom: 34px;
+    }
+
+    h2 {
+        font-size: 1.15rem;
+        margin: 0 0 12px;
+    }
+
+    p, li {
+        font-size: 1rem;
+        line-height: 1.65;
+        opacity: 0.92;
+    }
+
+    ol, ul {
+        padding-left: 1.3em;
+        margin: 0;
+    }
+
+    li {
+        margin-bottom: 6px;
+    }
+
+    /* Command blocks: the copy button is positioned inside the box, and the
+       code gets extra right padding so long lines never slide under it. */
+    .code-container {
+        position: relative;
+        margin: 14px 0 0;
+    }
+
+    pre {
+        background-color: var(--deep);
+        border-radius: 12px;
+        padding: 16px 64px 16px 18px;
+        overflow-x: auto;
+        color: #EAF6FB;
+        font-family: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+        font-size: 0.88rem;
+        white-space: pre-wrap;
+        word-break: break-all;
+        text-align: left;
+        margin: 0;
+    }
+
+    .copy-btn {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        background: rgba(255, 255, 255, 0.14);
+        color: #EAF6FB;
+        border: 0;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.75rem;
+        cursor: pointer;
+    }
+
+    .copy-btn:hover {
+        background: rgba(255, 255, 255, 0.24);
+    }
+
+    .features {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 12px;
+        margin-top: 6px;
+    }
+
+    .feature {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 14px 16px;
+        box-shadow: 0 4px 16px rgba(10, 61, 98, 0.08);
+    }
+
+    .feature strong {
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .feature span {
+        font-size: 0.92rem;
+        opacity: 0.85;
+        line-height: 1.5;
+    }
+
+    footer {
+        font-size: 0.85rem;
+        opacity: 0.75;
+        max-width: 760px;
+    }
+
+    footer a {
+        color: var(--accent);
+        text-decoration: none;
+    }
+
+    /* Language switch: one document, two sets of strings. */
+    .lang-switch {
+        position: fixed;
+        top: 14px;
+        right: 16px;
+        display: flex;
+        gap: 4px;
+        background: rgba(255, 255, 255, 0.72);
+        border-radius: 999px;
+        padding: 4px;
+        box-shadow: 0 4px 12px rgba(10, 61, 98, 0.12);
+        backdrop-filter: blur(8px);
+    }
+
+    .lang-switch button {
+        border: 0;
+        background: transparent;
+        color: var(--accent);
+        font-size: 0.8rem;
+        padding: 4px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+    }
+
+    .lang-switch button[aria-pressed="true"] {
+        background: var(--accent);
+        color: #ffffff;
+    }
+
+    html[data-lang="en"] .zh,
+    html[data-lang="zh"] .en {
+        display: none;
+    }
+
+    @media (max-width: 480px) {
+        h1 { font-size: 1.6rem; }
+        .btn { padding: 12px 22px; font-size: 1rem; }
+    }
+</style>
+</head>
+<body>
+<div class="lang-switch">
+    <button type="button" data-lang-set="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang-set="zh" aria-pressed="false">中文</button>
+</div>
+
+<div class="logo-wrapper">
+    <img class="logo-img" src="images/icon.png" alt="Summerwave">
+</div>
+
+<h1>Summerwave UI</h1>
+<p class="tagline">
+    <span class="en">The graphical interface for <code>wave</code> — install, upgrade and inspect your packages without the terminal.</span>
+    <span class="zh">Summerwave（<code>wave</code>）的图形界面 —— 装包、升级、查依赖，不必再开终端。</span>
+</p>
+<p class="version">0.1.0 · macOS 26+ · Apple Silicon &amp; Intel</p>
+
+<div class="buttons">
+    <a class="btn" href="https://github.com/SummerwaveOrg/WaveUI/releases/download/v0.1.0/Summerwave-0.1.0-arm64.dmg">
+        <span class="en">Download for Apple Silicon</span><span class="zh">下载（Apple Silicon）</span>
+    </a>
+    <a class="btn secondary" href="https://github.com/SummerwaveOrg/WaveUI/releases/download/v0.1.0/Summerwave-0.1.0-amd64.dmg">
+        <span class="en">Download for Intel</span><span class="zh">下载（Intel）</span>
+    </a>
+</div>
+
+<section>
+    <h2><span class="en">Before you start</span><span class="zh">开始之前</span></h2>
+    <p>
+        <span class="en">Summerwave UI is a front end: it drives the <code>wave</code> command and reads its JSON. Install the CLI first (0.2.0 or newer).</span>
+        <span class="zh">Summerwave UI 只是前端：所有操作都交给 <code>wave</code>，再读它的 JSON。请先装好 CLI（0.2.0 或更新）。</span>
+    </p>
+    <div class="code-container">
+        <pre id="cmd-install">/bin/bash -c "$(curl -fsSL https://summerwave.org/install.sh)"</pre>
+        <button class="copy-btn" data-copy="cmd-install">Copy</button>
+    </div>
+</section>
+
+<section>
+    <h2><span class="en">Install</span><span class="zh">安装</span></h2>
+    <ol>
+        <li><span class="en">Download the disk image that matches your Mac.</span><span class="zh">下载对应你 Mac 的磁盘映像。</span></li>
+        <li><span class="en">Open it and drag <strong>Summerwave</strong> into <strong>Applications</strong>.</span><span class="zh">打开后把 <strong>Summerwave</strong> 拖进「应用程序」。</span></li>
+        <li><span class="en">First launch: right-click the app → <strong>Open</strong>. The build is signed ad-hoc and not notarized, so macOS asks once.</span><span class="zh">第一次启动：右键点 App → <strong>打开</strong>。这个包只是临时签名、没有公证，macOS 会问一次。</span></li>
+    </ol>
+    <p style="margin-top:12px">
+        <span class="en">If macOS still refuses, remove the quarantine flag:</span>
+        <span class="zh">如果 macOS 仍然拒绝，去掉隔离标记：</span>
+    </p>
+    <div class="code-container">
+        <pre id="cmd-quarantine">xattr -dr com.apple.quarantine /Applications/Summerwave.app</pre>
+        <button class="copy-btn" data-copy="cmd-quarantine">Copy</button>
+    </div>
+</section>
+
+<section>
+    <h2><span class="en">What's inside</span><span class="zh">里面有什么</span></h2>
+    <div class="features">
+        <div class="feature">
+            <strong><span class="en">Installed</span><span class="zh">已安装</span></strong>
+            <span class="en">Kind badges, size, install date and reason, dependencies and dependents, the uninstall command.</span>
+            <span class="zh">软件包/依赖标签、大小、安装日期与原因、依赖与被依赖、可复制的卸载命令。</span>
+        </div>
+        <div class="feature">
+            <strong><span class="en">Upgrades</span><span class="zh">升级</span></strong>
+            <span class="en">Only what the index says is newer, one package at a time or all of them.</span>
+            <span class="zh">只列索引里确实更新了的包，可单个升级或全部升级。</span>
+        </div>
+        <div class="feature">
+            <strong><span class="en">Discover</span><span class="zh">浏览索引</span></strong>
+            <span class="en">Search the local index snapshot without hitting the network.</span>
+            <span class="zh">搜索本地索引快照，不联网。</span>
+        </div>
+        <div class="feature">
+            <strong><span class="en">Install sheet</span><span class="zh">安装面板</span></strong>
+            <span class="en">Every useful flag, a live event log, <code>⌘↩</code> to start, <code>⌘.</code> to cancel, copy-error button.</span>
+            <span class="zh">常用参数、实时日志、<code>⌘↩</code> 开始、<code>⌘.</code> 取消、一键复制报错。</span>
+        </div>
+        <div class="feature">
+            <strong><span class="en">Doctor &amp; Config</span><span class="zh">诊断与配置</span></strong>
+            <span class="en">The same checks as <code>wave doctor</code>, plus mirrors and index state.</span>
+            <span class="zh">与 <code>wave doctor</code> 相同的检查，以及镜像与索引状态。</span>
+        </div>
+        <div class="feature">
+            <strong><span class="en">Bilingual</span><span class="zh">中英双语</span></strong>
+            <span class="en">简体中文 / English, switchable in the sidebar.</span>
+            <span class="zh">简体中文 / English，侧边栏随时切换。</span>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <p>
+        <a href="https://github.com/SummerwaveOrg/WaveUI">GitHub</a> ·
+        <a href="https://github.com/SummerwaveOrg/WaveUI/releases">Releases</a> ·
+        <a href="https://summerwave.org">summerwave.org</a>
+    </p>
+    <p>AGPL-3.0. Visual design inspired by <a href="https://github.com/Homebrew/BrewUI">Homebrew BrewUI</a>; no BrewUI code is used.</p>
+</footer>
+
+<script>
+    // Language switch, remembered per browser.
+    const html = document.documentElement;
+    function setLang(lang) {
+        html.dataset.lang = lang;
+        html.lang = lang === "zh" ? "zh-Hans" : "en";
+        document.querySelectorAll("[data-lang-set]").forEach((button) => {
+            button.setAttribute("aria-pressed", String(button.dataset.langSet === lang));
+        });
+        try { localStorage.setItem("summerwave-ui-lang", lang); } catch (e) { /* private mode */ }
+    }
+
+    document.querySelectorAll("[data-lang-set]").forEach((button) => {
+        button.addEventListener("click", () => setLang(button.dataset.langSet));
+    });
+
+    const saved = (() => { try { return localStorage.getItem("summerwave-ui-lang"); } catch (e) { return null; } })();
+    const systemPrefersChinese = (navigator.language || "").toLowerCase().startsWith("zh");
+    setLang(saved || (systemPrefersChinese ? "zh" : "en"));
+
+    // Copy buttons: read the neighbouring <pre> so the text lives in one place.
+    document.querySelectorAll(".copy-btn").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const source = document.getElementById(button.dataset.copy);
+            if (!source) return;
+            try {
+                await navigator.clipboard.writeText(source.textContent.trim());
+                const original = button.textContent;
+                button.textContent = html.dataset.lang === "zh" ? "已复制" : "Copied";
+                setTimeout(() => { button.textContent = original; }, 1500);
+            } catch (e) { /* clipboard blocked; the text is selectable */ }
+        });
+    });
+</script>
+</body>
+</html>

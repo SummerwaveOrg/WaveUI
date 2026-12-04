@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Downloads — Summerwave UI</title>
+<style>
+    body {
+        background: linear-gradient(180deg, #D9EEF8 0%, #F7FBFD 55%);
+        color: #0E4C6B;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        margin: 0;
+        padding: 32px 20px 48px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        box-sizing: border-box;
+    }
+
+    header {
+        text-align: center;
+        margin-bottom: 28px;
+    }
+
+    h1 {
+        font-size: 1.6rem;
+        margin: 0 0 6px;
+    }
+
+    p {
+        font-size: 1rem;
+        line-height: 1.6;
+        opacity: 0.9;
+    }
+
+    .card {
+        background: #ffffff;
+        border-radius: 18px;
+        box-shadow: 0 8px 26px rgba(10, 61, 98, 0.12);
+        padding: 20px 22px;
+        width: 100%;
+        max-width: 640px;
+        box-sizing: border-box;
+        margin-bottom: 18px;
+    }
+
+    .card h2 {
+        font-size: 1.05rem;
+        margin: 0 0 4px;
+    }
+
+    .meta {
+        font-family: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+        font-size: 0.82rem;
+        opacity: 0.7;
+        margin: 0 0 14px;
+    }
+
+    .btn {
+        display: inline-block;
+        background-color: #1273A8;
+        color: #ffffff;
+        padding: 11px 26px;
+        border-radius: 26px;
+        font-weight: 600;
+        font-size: 0.98rem;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(18, 115, 168, 0.32);
+    }
+
+    a.back, footer a {
+        color: #1273A8;
+        text-decoration: none;
+    }
+
+    footer {
+        font-size: 0.85rem;
+        opacity: 0.75;
+        text-align: center;
+        margin-top: 6px;
+    }
+
+    html[data-lang="en"] .zh,
+    html[data-lang="zh"] .en {
+        display: none;
+    }
+</style>
+</head>
+<body>
+<header>
+    <h1><span class="en">Download Summerwave UI</span><span class="zh">下载 Summerwave UI</span></h1>
+    <p><span class="en">Version 0.1.0 · macOS 26 or later · pick the build for your Mac.</span>
+       <span class="zh">版本 0.1.0 · 需要 macOS 26 或更新 · 按你的 Mac 选择。</span></p>
+</header>
+
+<div class="card">
+    <h2><span class="en">Apple Silicon</span><span class="zh">Apple Silicon（M 系列）</span></h2>
+    <p class="meta">Summerwave-0.1.0-arm64.dmg</p>
+    <a class="btn" href="https://github.com/SummerwaveOrg/WaveUI/releases/download/v0.1.0/Summerwave-0.1.0-arm64.dmg">Download</a>
+</div>
+
+<div class="card">
+    <h2><span class="en">Intel</span><span class="zh">Intel（x86_64）</span></h2>
+    <p class="meta">Summerwave-0.1.0-amd64.dmg</p>
+    <a class="btn" href="https://github.com/SummerwaveOrg/WaveUI/releases/download/v0.1.0/Summerwave-0.1.0-amd64.dmg">Download</a>
+</div>
+
+<div class="card">
+    <h2><span class="en">First launch</span><span class="zh">第一次启动</span></h2>
+    <p><span class="en">The build is signed ad-hoc and not notarized: right-click the app → <strong>Open</strong> once. If macOS still refuses:</span>
+       <span class="zh">这个包只是临时签名、没有公证：右键点 App → <strong>打开</strong> 一次即可。如果仍然被拒：</span></p>
+    <p class="meta" style="user-select:all">xattr -dr com.apple.quarantine /Applications/Summerwave.app</p>
+</div>
+
+<footer>
+    <p><a href="../">← <span class="en">Home</span><span class="zh">返回首页</span></a> ·
+       <a href="https://github.com/SummerwaveOrg/WaveUI/releases">Releases</a></p>
+</footer>
+
+<script>
+    const html = document.documentElement;
+    let lang = "en";
+    try { lang = localStorage.getItem("summerwave-ui-lang") || "en"; } catch (e) {}
+    html.dataset.lang = lang;
+</script>
+</body>
+</html>

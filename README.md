@@ -9,6 +9,9 @@ Upgrades, Discover from the local catalog, Doctor, Configuration (mirrors +
 index), and an install sheet that streams `--json-progress` events.
 Bilingual UI (简体中文 / English).
 
+**Website:** <https://ui.summerwave.org> (source in `site/`, published to the
+`gh-pages` branch) · **Downloads:** <https://github.com/SummerwaveOrg/WaveUI/releases>
+
 ## Requirements
 
 - macOS 26 or later
@@ -35,6 +38,10 @@ and the app name differ on purpose):
 ```sh
 swift build && scripts/make-app-bundle.sh   # → .build/app/Summerwave.app
 ```
+
+`scripts/make-dmg.sh` goes one step further and produces the downloadable
+images (`dmg/Summerwave-<version>-<arch>.dmg`) for both architectures; they are
+signed ad-hoc, so a downloaded copy needs one right-click → Open.
 
 The app looks for the CLI at `/opt/macwave/lib/wave` (there is no `bin/wave`;
 `wave shellenv` puts both `bin` and `lib` on PATH). Override it with:

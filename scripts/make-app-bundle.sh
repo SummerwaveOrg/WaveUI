@@ -6,7 +6,8 @@
 # means no Dock icon, no bundle id and no LSEnvironment.
 #
 # Usage:
-#   scripts/make-app-bundle.sh [--release] [--out <dir>] [--env KEY=VALUE]...
+#   scripts/make-app-bundle.sh [--release] [--arch arm64|x86_64] [--version x.y.z]
+#                              [--out <dir>] [--env KEY=VALUE]...
 #
 # The icon comes from Sources/WaveUI/Resources/SummerwaveIcon.png: the same
 # 1024×1024 image the Summerwave README uses, converted to .icns here so the
@@ -24,11 +25,15 @@ ICON_PNG="$REPO_DIR/Sources/WaveUI/Resources/SummerwaveIcon.png"
 
 CONFIG=debug
 OUT_DIR="$REPO_DIR/.build/app"
+VERSION=0.1.0
+ARCH=""
 ENV_ENTRIES=()
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --release) CONFIG=release; shift ;;
+        --arch) ARCH="$2"; shift 2 ;;
+        --version) VERSION="$2"; shift 2 ;;
         --out) OUT_DIR="$2"; shift 2 ;;
         --env)
             key="${2%%=*}"
@@ -48,8 +53,13 @@ if [ ! -f "$ICON_PNG" ]; then
     exit 1
 fi
 
-swift build --package-path "$REPO_DIR" -c "$CONFIG" >/dev/null
-BIN="$(swift build --package-path "$REPO_DIR" -c "$CONFIG" --show-bin-path)/WaveUI"
+ARCH_ARGS=()
+if [ -n "$ARCH" ]; then
+    ARCH_ARGS=(--arch "$ARCH")
+fi
+
+swift build --package-path "$REPO_DIR" -c "$CONFIG" "${ARCH_ARGS[@]}" >/dev/null
+BIN="$(swift build --package-path "$REPO_DIR" -c "$CONFIG" "${ARCH_ARGS[@]}" --show-bin-path)/WaveUI"
 
 APP="$OUT_DIR/Summerwave.app"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/waveui-icon.XXXXXX")"
@@ -99,7 +109,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>Summerwave</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
